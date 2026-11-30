@@ -1,0 +1,3642 @@
+<!DOCTYPE html>
+<!-- LUMI_KIOSK_VERSION: final-locked-layout-sticky-cta -->
+<!-- LUMI_KIOSK_VERSION: luxury-sticky-cta-bar -->
+<!-- LUMI_KIOSK_VERSION: combo-switch-fix -->
+<!-- LUMI_KIOSK_VERSION: larger-keypad-continue-aligned -->
+<!-- LUMI_KIOSK_VERSION: phone-display-pro-animation -->
+<!-- LUMI_KIOSK_VERSION: pro-keypad-icons-longpress -->
+<!-- LUMI_KIOSK_VERSION: continue-after-phone-error-fix -->
+<!-- LUMI_KIOSK_VERSION: next-level-circular-keypad -->
+<!-- LUMI_KIOSK_VERSION: phone-clean-no-title-no-steps-small-keypad -->
+<!-- LUMI_KIOSK_VERSION: combo-flexible-split-force-v2 -->
+<!-- LUMI_KIOSK_VERSION: combo-flexible-split-ticket-logic -->
+<!-- LUMI_KIOSK_VERSION: combo-first-service-screen -->
+<!-- LUMI_KIOSK_VERSION: service-aware-natural-retreat-upsells-fixed -->
+<!-- LUMI_KIOSK_VERSION: keypad-15-percent-smaller -->
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lumi Nails • Customer Check-in Kiosk</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
+// Lumi next-level keypad feedback
+(function(){
+  function addKeypadFeedback(){
+    const keys = document.querySelectorAll('.key-btn');
+    const display = document.getElementById('phoneDisplay');
+    const displayWrap = display?.closest('.phone-display-wrap');
+
+    keys.forEach(btn=>{
+      if(btn.dataset.lumiFeedbackBound === "true") return;
+      btn.dataset.lumiFeedbackBound = "true";
+
+      const animate = ()=>{
+        btn.classList.remove('key-pressed');
+        void btn.offsetWidth;
+        btn.classList.add('key-pressed');
+        setTimeout(()=>btn.classList.remove('key-pressed'), 150);
+
+        if(display){
+          display.classList.remove('phone-digit-pop');
+          void display.offsetWidth;
+          display.classList.add('phone-digit-pop');
+          setTimeout(()=>display.classList.remove('phone-digit-pop'), 220);
+        }
+
+        if(displayWrap){
+          displayWrap.classList.add('phone-display-glow');
+          setTimeout(()=>displayWrap.classList.remove('phone-display-glow'), 220);
+        }
+      };
+
+      btn.addEventListener('pointerdown', animate, {passive:true});
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', addKeypadFeedback);
+  setTimeout(addKeypadFeedback, 300);
+})();
+
+
+// Lumi pro keypad behavior: icon controls + long-press delete to clear all
+(function(){
+  function phoneDigitsOnly(){
+    const input = document.getElementById('clientPhone');
+    return (input?.value || '').replace(/\D/g,'');
+  }
+
+  function setPhoneDigits(digits){
+    const input = document.getElementById('clientPhone');
+    if(!input) return;
+    input.value = String(digits || '').slice(0,10);
+    input.dispatchEvent(new Event('input', {bubbles:true}));
+  }
+
+  function clearPhoneWithGlow(){
+    setPhoneDigits('');
+    const display = document.getElementById('phoneDisplay');
+    const wrap = display?.closest('.phone-display-wrap');
+    if(wrap){
+      wrap.classList.add('phone-clear-glow');
+      setTimeout(()=>wrap.classList.remove('phone-clear-glow'), 260);
+    }
+    if(display){
+      display.classList.remove('phone-digit-pop');
+      void display.offsetWidth;
+      display.classList.add('phone-digit-pop');
+      setTimeout(()=>display.classList.remove('phone-digit-pop'), 220);
+    }
+  }
+
+  function bindProKeypad(){
+    const del = document.querySelector('.key-delete[data-action="delete"]');
+    const clear = document.querySelector('.key-clear[data-action="clear"]');
+
+    if(clear && clear.dataset.proBound !== "true"){
+      clear.dataset.proBound = "true";
+      clear.addEventListener('click', (e)=>{
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        clearPhoneWithGlow();
+      }, true);
+    }
+
+    if(del && del.dataset.proBound !== "true"){
+      del.dataset.proBound = "true";
+      let timer = null;
+      let longPressed = false;
+
+      const start = ()=>{
+        longPressed = false;
+        del.classList.add('long-press-active');
+        clearTimeout(timer);
+        timer = setTimeout(()=>{
+          longPressed = true;
+          clearPhoneWithGlow();
+          del.classList.remove('long-press-active');
+        }, 650);
+      };
+
+      const end = (e)=>{
+        clearTimeout(timer);
+        del.classList.remove('long-press-active');
+        if(longPressed){
+          e?.preventDefault?.();
+          e?.stopImmediatePropagation?.();
+        }
+      };
+
+      del.addEventListener('pointerdown', start, {passive:true});
+      del.addEventListener('pointerup', end, true);
+      del.addEventListener('pointercancel', end, true);
+      del.addEventListener('pointerleave', end, true);
+      del.addEventListener('click', (e)=>{
+        if(longPressed){
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        }
+      }, true);
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', bindProKeypad);
+  setTimeout(bindProKeypad, 300);
+})();
+
+
+// Lumi phone display animation upgrade
+(function(){
+  function animatePhoneDisplay(isClear=false){
+    const display = document.getElementById('phoneDisplay');
+    const wrap = display?.closest('.phone-display-wrap');
+    if(!display || !wrap) return;
+
+    display.classList.remove('phone-digit-pop');
+    void display.offsetWidth;
+    display.classList.add('phone-digit-pop');
+
+    wrap.classList.remove('phone-display-glow','phone-clear-glow');
+    wrap.classList.add(isClear ? 'phone-clear-glow' : 'phone-display-glow');
+
+    setTimeout(()=>display.classList.remove('phone-digit-pop'), 220);
+    setTimeout(()=>wrap.classList.remove('phone-display-glow','phone-clear-glow'), 280);
+  }
+
+  function bindPhoneDisplayAnimation(){
+    const input = document.getElementById('clientPhone');
+    if(!input || input.dataset.lumiDisplayAnimationBound === "true") return;
+    input.dataset.lumiDisplayAnimationBound = "true";
+
+    let lastValue = input.value || "";
+    input.addEventListener('input', ()=>{
+      const current = input.value || "";
+      const isClear = current.length < lastValue.length && current.length === 0;
+      animatePhoneDisplay(isClear);
+      lastValue = current;
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', bindPhoneDisplayAnimation);
+  setTimeout(bindPhoneDisplayAnimation, 300);
+})();
+
+
+// Lumi combo switch fix: keep combo cards clickable after re-render
+(function(){
+  if(window.__lumiComboSwitchFixBound) return;
+  window.__lumiComboSwitchFixBound = true;
+
+  document.addEventListener('click', function(event){
+    const card = event.target.closest('#signatureComboGrid .combo-card');
+    if(!card) return;
+    event.preventDefault();
+    if(typeof selectSignatureCombo === 'function'){
+      selectSignatureCombo(card);
+    }
+  }, true);
+
+  document.addEventListener('keydown', function(event){
+    if(event.key !== 'Enter' && event.key !== ' ') return;
+    const card = event.target.closest('#signatureComboGrid .combo-card');
+    if(!card) return;
+    event.preventDefault();
+    if(typeof selectSignatureCombo === 'function'){
+      selectSignatureCombo(card);
+    }
+  }, true);
+})();
+
+
+// Lumi phone step body class for sticky CTA targeting
+(function(){
+  function updatePhoneStepActive(){
+    const step1 = document.getElementById('step1');
+    const isActive = step1 && !step1.classList.contains('hidden');
+    document.body.classList.toggle('phone-step-active', !!isActive);
+  }
+  document.addEventListener('DOMContentLoaded', ()=>{
+    updatePhoneStepActive();
+    setTimeout(updatePhoneStepActive, 250);
+  });
+  setInterval(updatePhoneStepActive, 500);
+})();
+
+</script>
+<script>
+  const SUPABASE_URL = "https://fvnfyimfdhlxkkuicdlc.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_wbIl0R3YcMCmmlbbc1uX7A_AyF5huy2";
+  const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+</script>
+<style>
+:root{--bg:#f7f4ef;--bg2:#fbf9f5;--panel:rgba(255,255,255,.94);--text:#3c342d;--muted:#7c746a;--line:#d8d0c4;--gold:#c8a66b;--gold-deep:#a78342;--ready:#557260;--danger:#b45b5b;--info:#6f7f9a;--shadow:0 22px 70px rgba(88,67,45,.12)}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--text);background:radial-gradient(circle at top left,rgba(200,166,107,.18),transparent 25%),radial-gradient(circle at bottom right,rgba(220,210,198,.30),transparent 26%),linear-gradient(180deg,var(--bg2),var(--bg));min-height:100vh}
+.shell{max-width:1180px;margin:0 auto;padding:22px}
+.topbar,.card,.success-card{background:var(--panel);border:1px solid rgba(255,255,255,.82);border-radius:30px;box-shadow:var(--shadow);backdrop-filter:blur(10px)}
+.topbar{padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:20px;flex-wrap:wrap}.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold-deep);font-weight:800}.eyebrow:before{content:"";width:38px;height:1px;background:linear-gradient(90deg,var(--gold),transparent);display:block}
+h1,h2{font-family:Georgia,"Times New Roman",serif;margin:0;letter-spacing:-.02em;color:var(--text)}h1{font-size:clamp(42px,6vw,72px);line-height:.98;margin-top:8px}h2{font-size:clamp(28px,4vw,44px);line-height:1.05}.muted{color:var(--muted);line-height:1.75;font-size:18px}.pill{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;padding:10px 14px;background:#fff;border:1px solid var(--line);color:var(--gold-deep);font-weight:800;font-size:13px;white-space:nowrap}.card{padding:28px;margin-bottom:20px}.step-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.step-pill{padding:9px 13px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--muted);font-size:13px;font-weight:800}.step-pill.active{background:rgba(200,166,107,.16);border-color:rgba(200,166,107,.28);color:var(--gold-deep)}.field{display:grid;gap:10px;margin-top:18px}label{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:900}input,select,button{font:inherit}input,select{width:100%;border:1px solid var(--line);border-radius:22px;padding:22px 24px;background:#fff;font-size:28px;outline:none}input:focus,select:focus{border-color:rgba(200,166,107,.75);box-shadow:0 0 0 5px rgba(200,166,107,.13)}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:20px}.choice-card{background:#fff;border:1px solid var(--line);border-radius:26px;padding:24px;min-height:132px;cursor:pointer;transition:.16s ease;display:flex;flex-direction:column;justify-content:space-between;gap:14px}.choice-card:hover{transform:translateY(-2px);box-shadow:0 16px 32px rgba(88,67,45,.10)}.choice-card.selected{border-color:rgba(200,166,107,.75);background:linear-gradient(135deg,rgba(200,166,107,.18),rgba(255,255,255,.95));box-shadow:0 16px 36px rgba(167,131,66,.16)}.service-icon{font-size:34px}.choice-title{font-size:26px;font-weight:900;line-height:1.1}.choice-desc{color:var(--muted);line-height:1.5;font-size:15px}.buttons{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}button{border:none;border-radius:20px;padding:18px 24px;cursor:pointer;font-weight:900;font-size:18px;transition:.15s ease}button:hover{transform:translateY(-1px)}button:disabled{opacity:.45;cursor:not-allowed;transform:none}.btn-primary{background:linear-gradient(135deg,var(--gold),var(--gold-deep));color:#fff;box-shadow:0 12px 28px rgba(167,131,66,.26);flex:1;min-width:220px}.btn-secondary{background:#fff;color:var(--text);border:1px solid var(--line)}.summary{display:grid;gap:12px;margin-top:18px}.summary-row{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:16px 18px;border-radius:18px;border:1px solid var(--line);background:#fff}.summary-row strong{font-size:18px}.summary-row span{color:var(--muted);font-size:18px;text-align:right}.success-card{padding:42px 30px;text-align:center;margin-top:20px}.success-icon{width:84px;height:84px;border-radius:999px;background:rgba(85,114,96,.12);color:var(--ready);display:grid;place-items:center;margin:0 auto 18px;font-size:42px;font-weight:900}.success-card h2{font-size:46px;margin-bottom:10px}.success-card p{font-size:22px;color:var(--muted);line-height:1.6;margin:0 auto;max-width:720px}.wait-box{margin-top:22px;display:inline-flex;gap:8px;align-items:center;padding:12px 16px;border-radius:999px;background:rgba(200,166,107,.14);color:var(--gold-deep);font-weight:900}.hidden{display:none!important}.status{margin-top:16px;padding:14px 16px;border-radius:18px;border:1px solid var(--line);background:#fff8ef;color:var(--gold-deep);font-weight:800}.mini-admin{font-size:12px;color:var(--muted);margin-top:8px}.customer-card{margin-top:18px;padding:18px;border-radius:22px;background:rgba(85,114,96,.10);border:1px solid rgba(85,114,96,.20);color:var(--ready);font-weight:900}.customer-card small{display:block;color:var(--muted);font-weight:700;margin-top:5px}.service-group{margin-top:22px;background:#fff;border:1px solid var(--line);border-radius:26px;padding:20px}.service-group-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:12px}.service-group-title{font-size:28px;font-weight:900;font-family:Georgia,"Times New Roman",serif}.service-list{display:grid;grid-template-columns:1fr;gap:10px}.service-check{display:grid;grid-template-columns:24px 1fr auto;gap:12px;align-items:center;border:1px solid rgba(216,208,196,.85);border-radius:18px;padding:14px 16px;background:#fff;cursor:pointer;transition:.15s ease}.service-check:hover{transform:translateY(-1px);box-shadow:0 12px 26px rgba(88,67,45,.08)}.service-check:has(input:checked){border-color:rgba(200,166,107,.58);background:linear-gradient(135deg,rgba(200,166,107,.10),rgba(255,255,255,.95))}.service-check input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--gold-deep);flex:0 0 auto}.service-name{font-weight:950;font-size:17px;letter-spacing:.08em;text-transform:uppercase}.service-meta{font-size:13px;color:var(--muted);margin-top:5px;line-height:1.4;font-weight:800}.service-price{font-weight:950;color:var(--gold-deep);font-size:15px;letter-spacing:.08em;white-space:nowrap}.service-group{padding:16px}.service-group-head{border-bottom:1px solid rgba(216,208,196,.55);padding-bottom:10px}/* Sticky services action bar: always visible while selecting services */
+body.service-step-active{padding-bottom:106px}
+
+/* Services step: keep service list inside a 70% screen card so footer is always reachable */
+.services-scroll-card{
+  margin-top:18px;
+  max-height:70vh;
+  overflow-y:auto;
+  padding:0 10px 110px 0;
+  scroll-behavior:smooth;
+  border-radius:26px;
+}
+.services-scroll-card::-webkit-scrollbar{width:10px}
+.services-scroll-card::-webkit-scrollbar-thumb{background:rgba(200,166,107,.35);border-radius:999px}
+.services-scroll-card::-webkit-scrollbar-track{background:rgba(216,208,196,.25);border-radius:999px}
+#step3 .status{margin-bottom:12px}
+#step3 .service-group:first-child{margin-top:0}
+.selected-bar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);width:min( calc(100% - 28px), 1128px);background:rgba(255,255,255,.97);border:1px solid rgba(200,166,107,.34);border-radius:24px;padding:14px 16px;box-shadow:0 -8px 38px rgba(88,67,45,.16);display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap;z-index:999;backdrop-filter:blur(12px)}
+.selected-bar .sticky-left{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0;flex:1}
+.selected-bar .sticky-summary{min-width:240px;max-width:720px}
+.selected-bar .sticky-action{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.selected-bar .sticky-action .btn-primary{min-width:220px;flex:0 0 auto;padding:16px 24px}
+.selected-bar .tag{font-size:14px;padding:8px 12px}
+.service-back-row{margin-bottom:92px}.small-note{color:var(--muted);font-size:14px;line-height:1.5;margin-top:8px}.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px}.appt-time-wrap{margin-top:14px}.marketing-note{font-size:13px;line-height:1.55;color:var(--muted);margin-top:10px}.tag{display:inline-flex;align-items:center;border-radius:999px;padding:6px 10px;font-size:12px;font-weight:900;background:rgba(200,166,107,.14);color:var(--gold-deep);border:1px solid rgba(200,166,107,.22)}
+@media(max-width:780px){.selected-bar .sticky-action{width:100%}.selected-bar .sticky-action .btn-primary{width:100%;min-width:0}.selected-bar{bottom:10px;padding:12px}.selected-bar .sticky-left{width:100%}.shell{padding:14px}.topbar,.card{padding:20px;border-radius:24px}.grid,.service-list,.two-col{grid-template-columns:1fr}input,select{font-size:22px;padding:18px 20px}.muted{font-size:16px}.choice-title{font-size:23px}.service-group-title{font-size:24px}}
+
+/* Lumi phone keypad first screen */
+.phone-kiosk-layout{
+  display:grid;
+  grid-template-columns:minmax(320px,0.9fr) minmax(360px,1.1fr);
+  gap:28px;
+  align-items:stretch;
+  margin-top:12px !important;
+}
+.phone-offer-panel,.phone-keypad-panel{
+  background:linear-gradient(135deg,rgba(255,255,255,.92),rgba(255,250,240,.86));
+  border:1px solid rgba(216,208,196,.86);
+  border-radius:28px;
+  padding:24px;
+  padding-top:14px !important;
+  margin-top: 14 !important;
+  box-shadow:0 14px 38px rgba(88,67,45,.08);
+}
+.offer-kicker{
+  color:var(--gold-deep);
+  font-size:13px;
+  font-weight:950;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  margin-bottom:22px;
+}
+.offer-card{
+  min-height:220px;
+  border-radius:28px;
+  display:grid;
+  place-items:center;
+  text-align:center;
+  padding:24px;
+  color:#fff;
+  background:
+    radial-gradient(circle at top left,rgba(255,255,255,.32),transparent 30%),
+    linear-gradient(135deg,#d8c28f,#a78342);
+  box-shadow:0 22px 48px rgba(167,131,66,.22);
+}
+.offer-number{font-size:72px;line-height:.86;font-family:Georgia,serif;font-weight:950}
+.offer-small{text-transform:uppercase;letter-spacing:.18em;font-size:12px;font-weight:900;opacity:.9;margin-top:6px}
+.offer-title{font-size:25px;font-weight:950;line-height:1.12;margin-top:12px;max-width:310px}
+.sms-consent-row{
+  margin-top:26px;
+  display:grid;
+  grid-template-columns:26px 1fr;
+  gap:14px;
+  align-items:start;
+  color:var(--muted);
+  font-size:14px;
+  line-height:1.55;
+  text-transform:none;
+  letter-spacing:0;
+  font-weight:750;
+}
+.sms-consent-row input{width:22px;height:22px;min-height:22px;margin:2px 0 0;accent-color:var(--gold-deep);padding:0}
+.phone-keypad-panel{display:grid;grid-template-rows:auto 1fr auto;gap:20px}
+.phone-display-wrap{
+  background:#fff;
+  border:1px solid rgba(216,208,196,.95);
+  border-radius:24px;
+  padding:18px 20px;
+}
+.phone-display-label{font-size:12px;text-transform:uppercase;letter-spacing:.16em;color:var(--muted);font-weight:950;margin-bottom:8px}
+.phone-display{
+  min-height:58px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color:var(--text);
+  font-size:clamp(31px,4.1vw,54px);
+  font-weight:950;
+  letter-spacing:.03em;
+  font-family:Inter,Arial,sans-serif;
+}
+.phone-display.empty{color:#b7afa4}
+.phone-hidden-input{position:absolute!important;opacity:0!important;pointer-events:none!important;width:1px!important;height:1px!important;padding:0!important;border:0!important}
+.keypad{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(88px,1fr));
+  gap:16px;
+  align-content:center;
+}
+.key-btn{
+  aspect-ratio:1/1;
+  min-height:84px;
+  border-radius:999px;
+  border:2px solid rgba(200,166,107,.28);
+  background:rgba(255,255,255,.72);
+  color:var(--text);
+  font-size:42px;
+  font-weight:900;
+  box-shadow:0 12px 26px rgba(88,67,45,.08);
+}
+.key-btn:hover{background:#fff;box-shadow:0 16px 32px rgba(88,67,45,.12)}
+.key-delete,.key-clear{font-size:18px;border-radius:24px;letter-spacing:0;text-transform:none;color:var(--muted);background:#fff8ef}
+.phone-actions{margin-top:0}.phone-actions .btn-primary{width:100%;min-height:66px;font-size:22px;border-radius:24px}
+@media(max-width:880px){
+  .phone-kiosk-layout{grid-template-columns:1fr;gap:18px}
+  .offer-card{min-height:170px}.offer-number{font-size:56px}.offer-title{font-size:21px}
+  .keypad{gap:12px}.key-btn{min-height:78px;font-size:34px}
+}
+
+
+
+/* Lumi new customer profile screen */
+.profile-wrap{
+  margin-top:22px;
+  display:grid;
+  place-items:center;
+}
+.profile-card{
+  width:min(720px,100%);
+  text-align:center;
+  padding:36px 30px;
+  border-radius:30px;
+  background:linear-gradient(135deg,rgba(255,255,255,.96),rgba(255,250,240,.90));
+  border:1px solid rgba(216,208,196,.86);
+  box-shadow:0 18px 46px rgba(88,67,45,.10);
+}
+.profile-icon{
+  width:76px;
+  height:76px;
+  border-radius:999px;
+  display:grid;
+  place-items:center;
+  margin:0 auto 18px;
+  background:rgba(200,166,107,.16);
+  color:var(--gold-deep);
+  font-size:34px;
+  box-shadow:0 12px 28px rgba(167,131,66,.12);
+}
+.profile-title{
+  font-family:Georgia,"Times New Roman",serif;
+  font-size:clamp(34px,4.8vw,54px);
+  line-height:1.02;
+  font-weight:900;
+  letter-spacing:-.03em;
+  margin:0;
+}
+.profile-sub{
+  color:var(--muted);
+  font-size:18px;
+  line-height:1.6;
+  max-width:560px;
+  margin:12px auto 24px;
+}
+.profile-fields{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:14px;
+  text-align:left;
+}
+.profile-fields .field.full{grid-column:1 / -1}
+.profile-fields input{
+  font-size:24px;
+  padding:20px 22px;
+  border-radius:20px;
+}
+.existing-profile-card{
+  width:min(720px,100%);
+  margin:22px auto 0;
+  text-align:center;
+  padding:34px 28px;
+  border-radius:30px;
+  background:linear-gradient(135deg,rgba(85,114,96,.12),rgba(255,255,255,.94));
+  border:1px solid rgba(85,114,96,.22);
+  color:var(--ready);
+  box-shadow:0 18px 42px rgba(85,114,96,.10);
+}
+.existing-profile-card .welcome-back{
+  font-family:Georgia,"Times New Roman",serif;
+  color:var(--text);
+  font-size:clamp(32px,4.8vw,50px);
+  font-weight:900;
+  letter-spacing:-.03em;
+  margin-bottom:10px;
+}
+.existing-profile-card small{
+  display:block;
+  color:var(--muted);
+  font-weight:800;
+  margin-top:8px;
+  font-size:15px;
+}
+.existing-profile-card .moving-note{
+  margin-top:16px;
+  display:inline-flex;
+  border-radius:999px;
+  padding:9px 13px;
+  background:rgba(85,114,96,.12);
+  color:var(--ready);
+  border:1px solid rgba(85,114,96,.22);
+  font-weight:900;
+}
+@media(max-width:780px){
+  .profile-card{padding:26px 18px;border-radius:24px}
+  .profile-fields{grid-template-columns:1fr}
+  .profile-fields .field.full{grid-column:auto}
+  .profile-fields input{font-size:22px;padding:18px 20px}
+}
+
+/* Email helper chips for new customer profile */
+.email-helper{
+  margin-top:10px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.email-helper-label{
+  color:var(--muted);
+  font-size:13px;
+  font-weight:900;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  margin-right:2px;
+}
+.email-chip{
+  border:1px solid rgba(200,166,107,.28);
+  background:linear-gradient(135deg,rgba(200,166,107,.12),rgba(255,255,255,.96));
+  color:var(--gold-deep);
+  border-radius:999px;
+  padding:9px 12px;
+  min-height:0;
+  font-size:13px;
+  font-weight:950;
+  box-shadow:0 8px 18px rgba(88,67,45,.06);
+}
+.email-chip:hover{
+  transform:translateY(-1px);
+  box-shadow:0 12px 22px rgba(88,67,45,.09);
+}
+.email-chip.skip{
+  background:#fff;
+  color:var(--muted);
+  border-color:var(--line);
+}
+.email-subnote{
+  margin-top:8px;
+  color:var(--muted);
+  font-size:13px;
+  line-height:1.45;
+  font-weight:700;
+}
+@media(max-width:780px){
+  .email-helper{gap:7px}
+  .email-chip{font-size:12px;padding:8px 10px}
+}
+
+
+/* Upgraded Lumi services UI */
+.service-category-tabs{
+  position:sticky;
+  top:0;
+  z-index:20;
+  display:flex;
+  gap:10px;
+  overflow-x:auto;
+  padding:4px 2px 14px;
+  margin-bottom:14px;
+  background:linear-gradient(180deg,rgba(255,255,255,.98),rgba(255,255,255,.88));
+  backdrop-filter:blur(10px);
+}
+.service-category-tabs::-webkit-scrollbar{height:7px}
+.service-category-tabs::-webkit-scrollbar-thumb{background:rgba(200,166,107,.32);border-radius:999px}
+.service-tab{
+  border:1px solid rgba(200,166,107,.28);
+  background:#fff;
+  color:var(--muted);
+  border-radius:999px;
+  padding:11px 16px;
+  min-height:0;
+  font-size:13px;
+  font-weight:950;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  white-space:nowrap;
+  box-shadow:0 8px 18px rgba(88,67,45,.05);
+}
+.service-tab.active,
+.service-tab:hover{
+  background:linear-gradient(135deg,rgba(200,166,107,.18),rgba(255,255,255,.98));
+  color:var(--gold-deep);
+  border-color:rgba(200,166,107,.58);
+}
+.service-list{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+}
+.service-check{
+  grid-template-columns:26px 1fr auto;
+  min-height:92px;
+  border-radius:22px;
+  padding:16px 16px;
+  align-items:flex-start;
+}
+.service-check{
+  grid-template-columns:44px minmax(0,1fr) auto !important;
+  gap:10px !important;
+  align-items:flex-start !important;
+}
+
+.service-check input[type="checkbox"]{
+  width:28px !important;
+  height:28px !important;
+  min-width:28px !important;
+  min-height:28px !important;
+  padding:0 !important;
+  margin:4px 0 0 4px !important;
+  flex:none !important;
+}
+
+.service-name{
+  line-height:1.25 !important;
+  overflow-wrap:break-word !important;
+}
+/* .service-check input{
+  margin-top:7px;
+} */
+ .service-check input{
+  width:22px;
+  height:22px;
+  margin-top:7px;
+}
+.service-main{
+  min-width:0;
+}
+.service-name-row{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.service-name{
+  font-size:16px;
+  line-height:1.25;
+  letter-spacing:.04em;
+}
+.service-price{
+  font-size:18px;
+  align-self:center;
+}
+.service-badge{
+  display:inline-flex;
+  align-items:center;
+  border-radius:999px;
+  padding:4px 8px;
+  background:rgba(200,166,107,.16);
+  color:var(--gold-deep);
+  border:1px solid rgba(200,166,107,.24);
+  font-size:11px;
+  font-weight:950;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+}
+.service-badge.signature{
+  background:rgba(85,114,96,.12);
+  color:var(--ready);
+  border-color:rgba(85,114,96,.22);
+}
+.service-badge.popular{
+  background:rgba(200,166,107,.16);
+}
+.service-meta{
+  font-size:13px;
+  line-height:1.45;
+  letter-spacing:0;
+}
+.service-group-title{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.service-group-count{
+  display:inline-flex;
+  align-items:center;
+  border-radius:999px;
+  padding:8px 10px;
+  background:rgba(200,166,107,.10);
+  color:var(--gold-deep);
+  border:1px solid rgba(200,166,107,.18);
+  font-size:12px;
+  font-weight:950;
+  white-space:nowrap;
+}
+.service-check:has(input:checked){
+  box-shadow:0 14px 30px rgba(167,131,66,.14);
+}
+@media(max-width:880px){
+  .service-list{grid-template-columns:1fr}
+  .service-category-tabs{top:0}
+  .service-check{min-height:86px}
+}
+
+
+/* Lumi AI Upsell System */
+.upsell-panel{
+  margin-top:20px;
+  padding:24px;
+  border-radius:28px;
+  background:
+    radial-gradient(circle at top left,rgba(200,166,107,.16),transparent 32%),
+    linear-gradient(135deg,rgba(255,255,255,.96),rgba(255,250,240,.92));
+  border:1px solid rgba(200,166,107,.28);
+  box-shadow:0 18px 46px rgba(88,67,45,.09);
+}
+.upsell-head{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:14px;
+  flex-wrap:wrap;
+  margin-bottom:16px;
+}
+.upsell-kicker{
+  color:var(--gold-deep);
+  font-size:12px;
+  font-weight:950;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  margin-bottom:8px;
+}
+.upsell-title{
+  font-family:Georgia,"Times New Roman",serif;
+  font-size:clamp(30px,4.5vw,46px);
+  line-height:1.04;
+  font-weight:900;
+  letter-spacing:-.03em;
+  color:var(--text);
+}
+.upsell-sub{
+  color:var(--muted);
+  font-size:17px;
+  line-height:1.6;
+  margin-top:8px;
+}
+.upsell-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:14px;
+  margin-top:18px;
+}
+.upsell-card{
+  display:grid;
+  gap:12px;
+  background:#fff;
+  border:1px solid rgba(216,208,196,.88);
+  border-radius:24px;
+  padding:18px;
+  cursor:pointer;
+  transition:.15s ease;
+  min-height:148px;
+}
+.upsell-card:hover{
+  transform:translateY(-2px);
+  box-shadow:0 14px 30px rgba(88,67,45,.09);
+  border-color:rgba(200,166,107,.38);
+}
+.upsell-card.selected{
+  background:linear-gradient(135deg,rgba(200,166,107,.16),rgba(255,255,255,.96));
+  border-color:rgba(200,166,107,.68);
+  box-shadow:0 16px 34px rgba(167,131,66,.14);
+}
+.upsell-card-top{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  gap:12px;
+}
+.upsell-name{
+  font-size:20px;
+  font-weight:950;
+  line-height:1.18;
+  color:var(--text);
+}
+.upsell-price{
+  white-space:nowrap;
+  color:var(--gold-deep);
+  font-weight:950;
+  font-size:18px;
+}
+.upsell-desc{
+  color:var(--muted);
+  line-height:1.5;
+  font-size:14px;
+  font-weight:750;
+}
+.upsell-badge{
+  display:inline-flex;
+  width:max-content;
+  border-radius:999px;
+  padding:6px 10px;
+  font-size:11px;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  font-weight:950;
+  color:var(--gold-deep);
+  background:rgba(200,166,107,.14);
+  border:1px solid rgba(200,166,107,.22);
+}
+.upsell-summary{
+  margin-top:16px;
+  padding:14px 16px;
+  border-radius:18px;
+  background:rgba(85,114,96,.10);
+  border:1px solid rgba(85,114,96,.18);
+  color:var(--ready);
+  font-weight:900;
+}
+.upsell-actions{
+  display:flex;
+  gap:12px;
+  flex-wrap:wrap;
+  margin-top:18px;
+}
+.upsell-actions .btn-primary{flex:1;min-width:240px}
+.upsell-actions .btn-secondary{min-width:180px}
+@media(max-width:780px){
+  .upsell-grid{grid-template-columns:1fr}
+  .upsell-panel{padding:18px;border-radius:24px}
+}
+
+
+.upsell-selected-mark{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  border-radius:999px;
+  padding:6px 10px;
+  background:rgba(85,114,96,.12);
+  color:var(--ready);
+  border:1px solid rgba(85,114,96,.22);
+  font-size:11px;
+  font-weight:950;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+}
+.upsell-card.selected .upsell-selected-mark{
+  background:rgba(85,114,96,.16);
+}
+.upsell-card.auto-best{
+  border-color:rgba(200,166,107,.70);
+}
+.upsell-card{position:relative}
+.upsell-total-line{
+  display:block;
+  color:var(--text);
+  margin-top:4px;
+}
+
+
+.upsell-badge-row{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  align-items:center;
+  padding-right:8px;
+}
+.upsell-best-badge{
+  display:inline-flex;
+  width:max-content;
+  border-radius:999px;
+  padding:6px 10px;
+  font-size:11px;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  font-weight:950;
+  color:var(--gold-deep);
+  background:rgba(200,166,107,.16);
+  border:1px solid rgba(200,166,107,.24);
+}
+.upsell-card-top{
+  align-items:flex-start;
+}
+.upsell-price{
+  padding-top:4px;
+  flex:0 0 auto;
+}
+
+
+/* Lumi Appointment Time Slot UI */
+.lumi-time-panel{
+  margin-top:18px;
+  padding:22px;
+  border-radius:28px;
+  border:1px solid rgba(200,166,107,.26);
+  background:radial-gradient(circle at top left,rgba(200,166,107,.12),transparent 30%),linear-gradient(135deg,rgba(255,255,255,.96),rgba(255,250,240,.90));
+  box-shadow:0 14px 36px rgba(88,67,45,.08);
+}
+.lumi-time-header{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:flex-start;margin-bottom:16px}
+.lumi-time-title{font-family:Georgia,"Times New Roman",serif;font-size:28px;font-weight:900;letter-spacing:-.02em;color:var(--text)}
+.lumi-time-sub{margin-top:6px;color:var(--muted);font-size:15px;line-height:1.5;font-weight:750}
+.lumi-selected-time{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:9px 13px;background:rgba(200,166,107,.14);color:var(--gold-deep);border:1px solid rgba(200,166,107,.24);font-size:13px;font-weight:950;white-space:nowrap}
+.lumi-time-groups{display:grid;gap:16px}
+.lumi-time-group{background:#fff;border:1px solid rgba(216,208,196,.86);border-radius:22px;padding:16px}
+.lumi-time-group-title{display:flex;align-items:center;gap:8px;color:var(--gold-deep);font-size:12px;font-weight:950;letter-spacing:.14em;text-transform:uppercase;margin-bottom:12px}
+.lumi-time-slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.time-slot-btn{min-height:58px;border-radius:18px;background:#fff;border:1px solid var(--line);color:var(--text);font-size:18px;font-weight:950;box-shadow:0 8px 18px rgba(88,67,45,.05)}
+.time-slot-btn:hover{border-color:rgba(200,166,107,.50);box-shadow:0 12px 24px rgba(88,67,45,.08)}
+.time-slot-btn.selected{background:linear-gradient(135deg,rgba(200,166,107,.22),rgba(255,255,255,.96));border-color:rgba(200,166,107,.72);color:var(--gold-deep);box-shadow:0 14px 28px rgba(167,131,66,.14)}
+.time-slot-clear{margin-top:14px;display:flex;justify-content:flex-end}
+.time-slot-clear button{min-height:42px;padding:10px 14px;border-radius:999px;font-size:13px}
+@media(max-width:780px){.lumi-time-panel{padding:18px;border-radius:24px}.lumi-time-slots{grid-template-columns:repeat(2,minmax(0,1fr))}.time-slot-btn{min-height:54px;font-size:17px}}
+
+
+/* Lumi 1-Tap Returning Customer Check-In */
+.quick-checkin-panel{
+  margin-top:20px;
+  padding:26px;
+  border-radius:30px;
+  border:1px solid rgba(200,166,107,.28);
+  background:
+    radial-gradient(circle at top left,rgba(200,166,107,.15),transparent 32%),
+    linear-gradient(135deg,rgba(255,255,255,.98),rgba(255,250,240,.92));
+  box-shadow:0 18px 46px rgba(88,67,45,.09);
+  text-align:center;
+}
+.quick-kicker{
+  color:var(--gold-deep);
+  font-size:12px;
+  font-weight:950;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  margin-bottom:10px;
+}
+.quick-title{
+  font-family:Georgia,"Times New Roman",serif;
+  font-size:clamp(34px,5vw,54px);
+  line-height:1.04;
+  font-weight:900;
+  letter-spacing:-.035em;
+  color:var(--text);
+}
+.quick-sub{
+  color:var(--muted);
+  font-size:18px;
+  line-height:1.6;
+  margin:10px auto 18px;
+  max-width:680px;
+}
+.quick-last-card{
+  margin:18px auto;
+  max-width:780px;
+  padding:20px;
+  border-radius:24px;
+  background:#fff;
+  border:1px solid rgba(216,208,196,.92);
+  box-shadow:0 12px 30px rgba(88,67,45,.06);
+  text-align:left;
+}
+.quick-last-label{
+  color:var(--gold-deep);
+  font-size:12px;
+  font-weight:950;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  margin-bottom:10px;
+}
+.quick-service-name{
+  font-size:24px;
+  font-weight:950;
+  line-height:1.22;
+  color:var(--text);
+}
+.quick-service-meta{
+  margin-top:8px;
+  color:var(--muted);
+  font-size:15px;
+  font-weight:800;
+  line-height:1.5;
+}
+.quick-actions{
+  display:flex;
+  gap:12px;
+  justify-content:center;
+  flex-wrap:wrap;
+  margin-top:22px;
+}
+.quick-actions .btn-primary{
+  min-width:300px;
+}
+.quick-actions .btn-secondary{
+  min-width:220px;
+}
+.quick-note{
+  margin-top:14px;
+  color:var(--muted);
+  font-size:13px;
+  font-weight:750;
+}
+@media(max-width:780px){
+  .quick-checkin-panel{padding:20px;border-radius:26px}
+  .quick-actions .btn-primary,.quick-actions .btn-secondary{width:100%;min-width:0}
+}
+
+
+.quick-actions .btn-primary:not(.hidden)::before{content:"⚡ ";}
+.quick-last-card.has-last-service{
+  border-color:rgba(200,166,107,.52);
+  background:linear-gradient(135deg,rgba(200,166,107,.10),#fff);
+}
+
+
+/* Lumi Upsell Conversion Polish */
+.upsell-card:not(.selected){
+  opacity:.86;
+}
+.upsell-card:not(.selected) .upsell-name{
+  font-size:18px;
+}
+.upsell-card.selected{
+  opacity:1;
+  border-width:1.5px;
+}
+.upsell-card.selected .upsell-name{
+  font-size:21px;
+}
+.upsell-focus-note{
+  margin-top:4px;
+  color:var(--ready);
+  font-size:13px;
+  line-height:1.45;
+  font-weight:850;
+}
+.upsell-win-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  border-radius:999px;
+  padding:8px 12px;
+  background:rgba(85,114,96,.10);
+  color:var(--ready);
+  border:1px solid rgba(85,114,96,.20);
+  font-size:12px;
+  font-weight:950;
+  white-space:nowrap;
+}
+.tech-ai-panel{
+  margin-top:18px;
+  padding:18px;
+  border-radius:24px;
+  background:linear-gradient(135deg,rgba(200,166,107,.12),rgba(255,255,255,.94));
+  border:1px solid rgba(200,166,107,.26);
+}
+.tech-ai-title{
+  color:var(--gold-deep);
+  font-size:12px;
+  font-weight:950;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  margin-bottom:8px;
+}
+.tech-ai-body{
+  color:var(--text);
+  font-size:17px;
+  font-weight:900;
+  line-height:1.45;
+}
+.tech-ai-sub{
+  color:var(--muted);
+  font-size:14px;
+  font-weight:750;
+  line-height:1.5;
+  margin-top:5px;
+}
+.vip-upgrade-badge{
+  display:inline-flex;
+  width:max-content;
+  border-radius:999px;
+  padding:6px 10px;
+  font-size:11px;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  font-weight:950;
+  color:#7d5a18;
+  background:linear-gradient(135deg,rgba(200,166,107,.24),rgba(255,255,255,.88));
+  border:1px solid rgba(200,166,107,.36);
+}
+
+
+#upsellListLive{
+  display:grid !important;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:14px;
+  min-height:120px;
+}
+@media(max-width:780px){
+  #upsellListLive{grid-template-columns:1fr;}
+}
+
+
+/* Lumi Signature Combo-first service screen */
+.combo-first-section{
+  margin:18px 0 24px;
+  padding:22px;
+  border-radius:30px;
+  border:1px solid rgba(200,166,107,.30);
+  background:
+    radial-gradient(circle at top left,rgba(200,166,107,.16),transparent 34%),
+    linear-gradient(135deg,rgba(255,255,255,.98),rgba(255,250,240,.90));
+  box-shadow:0 18px 50px rgba(88,67,45,.08);
+}
+.combo-first-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.combo-first-kicker{color:var(--gold-deep);font-size:12px;letter-spacing:.17em;text-transform:uppercase;font-weight:950;margin-bottom:7px}
+.combo-first-title{font-family:Georgia,"Times New Roman",serif;font-size:clamp(30px,4vw,44px);line-height:1.04;font-weight:900;letter-spacing:-.035em;color:var(--text)}
+.combo-first-sub{color:var(--muted);font-size:16px;line-height:1.55;font-weight:750;margin-top:6px}
+.combo-first-pill{border-radius:999px;padding:9px 12px;background:rgba(200,166,107,.14);color:var(--gold-deep);border:1px solid rgba(200,166,107,.24);font-size:12px;font-weight:950;white-space:nowrap}
+.combo-card-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.combo-card{
+  position:relative;min-height:220px;padding:20px;border-radius:26px;border:1.5px solid rgba(216,208,196,.95);
+  background:radial-gradient(circle at top right,rgba(200,166,107,.10),transparent 38%),#fff;
+  cursor:pointer;transition:.16s ease;box-shadow:0 12px 32px rgba(88,67,45,.06);
+  display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;
+}
+.combo-card:hover{transform:translateY(-2px);box-shadow:0 18px 44px rgba(88,67,45,.10)}
+.combo-card.selected{
+  border-color:rgba(200,166,107,.72);
+  background:radial-gradient(circle at top right,rgba(200,166,107,.20),transparent 40%),linear-gradient(135deg,#fffaf0,#fff);
+  box-shadow:0 18px 46px rgba(167,131,66,.16);
+}
+.combo-card.featured{border-color:rgba(200,166,107,.44)}
+.combo-card-badges{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.combo-badge{display:inline-flex;width:max-content;border-radius:999px;padding:6px 10px;background:rgba(200,166,107,.13);color:var(--gold-deep);border:1px solid rgba(200,166,107,.20);font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:950}
+.combo-badge.green{background:rgba(85,114,96,.10);color:var(--ready);border-color:rgba(85,114,96,.18)}
+.combo-card-title{font-size:22px;line-height:1.12;font-weight:950;letter-spacing:-.02em;color:var(--text)}
+.combo-card-desc{margin-top:10px;color:var(--muted);line-height:1.5;font-size:14px;font-weight:750}
+.combo-card-bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:18px}
+.combo-price{font-family:Georgia,"Times New Roman",serif;font-size:32px;line-height:1;font-weight:900;color:var(--text)}
+.combo-small{color:var(--muted);font-size:12px;font-weight:800;margin-top:5px}
+.combo-select-pill{pointer-events:none;min-width:104px;text-align:center;border-radius:999px;padding:10px 12px;background:linear-gradient(135deg,var(--gold),var(--gold-deep));color:#fff;font-size:13px;font-weight:950;box-shadow:0 10px 22px rgba(167,131,66,.18)}
+.combo-card.selected .combo-select-pill{background:rgba(85,114,96,.13);color:var(--ready);border:1px solid rgba(85,114,96,.22);box-shadow:none}
+.combo-selected-check{position:absolute;top:16px;right:16px;width:32px;height:32px;border-radius:999px;background:rgba(85,114,96,.14);color:var(--ready);border:1px solid rgba(85,114,96,.22);display:none;align-items:center;justify-content:center;font-weight:950}
+.combo-card.selected .combo-selected-check{display:flex}
+.regular-services-divider{margin:24px 0 14px;display:flex;align-items:center;gap:12px;color:var(--muted);font-weight:950;letter-spacing:.12em;text-transform:uppercase;font-size:12px}
+.regular-services-divider:before,.regular-services-divider:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,rgba(200,166,107,.36),transparent)}
+@media(max-width:980px){.combo-card-grid{grid-template-columns:1fr}.combo-card{min-height:190px}}
+
+
+/* LUMI FINAL KIOSK PHONE CLEANUP
+   - removed phone title/subtitle/step pills
+   - keypad buttons reduced to about 2/3 size
+*/
+#stepTitle,
+#stepSubtitle,
+.step-row{
+  display:none!important;
+}
+
+#formArea > .card{
+  padding-top:24px!important;
+}
+
+#step1 .phone-kiosk-layout{
+  margin-top:0!important;
+}
+
+.keypad{
+  grid-template-columns:repeat(3,minmax(70px,1fr))!important;
+  gap:12px!important;
+}
+
+.key-btn{
+  min-height:56px!important;
+  height:56px!important;
+  aspect-ratio:auto!important;
+  border-radius:999px!important;
+  font-size:28px!important;
+  box-shadow:0 8px 18px rgba(88,67,45,.06)!important;
+}
+
+.key-delete,
+.key-clear{
+  font-size:14px!important;
+  border-radius:20px!important;
+}
+
+.phone-actions .btn-primary,
+#lookupPhoneBtn{
+  min-height:58px!important;
+  height:58px!important;
+  border-radius:22px!important;
+}
+
+.phone-keypad-panel{
+  gap:14px!important;
+}
+
+@media (min-width:900px) and (max-width:1366px) and (orientation:landscape){
+  html, body{
+    overflow:auto!important;
+  }
+
+  .shell{
+    height:auto!important;
+    min-height:100vh!important;
+    overflow:visible!important;
+  }
+
+  #formArea > .card{
+    height:auto!important;
+    min-height:0!important;
+    overflow:visible!important;
+    padding-top:22px!important;
+  }
+
+  .phone-kiosk-layout{
+    margin-top:0!important;
+  }
+
+  .keypad{
+    grid-template-columns:repeat(3,minmax(70px,1fr))!important;
+    gap:10px!important;
+    max-width:none!important;
+    width:100%!important;
+  }
+
+  .key-btn{
+    min-height:52px!important;
+    height:52px!important;
+    max-height:52px!important;
+    font-size:26px!important;
+  }
+
+  .key-delete,
+  .key-clear{
+    font-size:14px!important;
+  }
+
+  .phone-actions .btn-primary,
+  #lookupPhoneBtn{
+    min-height:54px!important;
+    height:54px!important;
+  }
+}
+
+
+/* LUMI NEXT LEVEL KEYPAD — circular premium touch UI */
+.keypad{
+  display:grid!important;
+  grid-template-columns:repeat(3,76px)!important;
+  gap:16px 24px!important;
+  justify-content:center!important;
+  align-content:center!important;
+  width:100%!important;
+  max-width:420px!important;
+  margin:0 auto!important;
+}
+
+.key-btn{
+  width:76px!important;
+  height:76px!important;
+  min-width:76px!important;
+  min-height:76px!important;
+  max-width:76px!important;
+  max-height:76px!important;
+  aspect-ratio:1/1!important;
+  border-radius:50%!important;
+  padding:0!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  font-size:30px!important;
+  line-height:1!important;
+  font-weight:950!important;
+  background:
+    radial-gradient(circle at 35% 25%,rgba(255,255,255,.92),rgba(255,255,255,.62)),
+    linear-gradient(135deg,rgba(255,255,255,.94),rgba(255,250,240,.82))!important;
+  border:1.5px solid rgba(200,166,107,.30)!important;
+  box-shadow:
+    0 10px 24px rgba(88,67,45,.08),
+    inset 0 1px 0 rgba(255,255,255,.88)!important;
+  transform:translateZ(0)!important;
+  transition:transform .10s ease, box-shadow .14s ease, border-color .14s ease, background .14s ease!important;
+  position:relative!important;
+  overflow:hidden!important;
+}
+
+.key-btn::after{
+  content:"";
+  position:absolute;
+  inset:50%;
+  width:0;
+  height:0;
+  border-radius:999px;
+  background:rgba(200,166,107,.18);
+  transform:translate(-50%,-50%);
+  opacity:0;
+  transition:width .28s ease,height .28s ease,opacity .28s ease;
+}
+
+.key-btn:active,
+.key-btn.key-pressed{
+  transform:scale(.92)!important;
+  border-color:rgba(200,166,107,.58)!important;
+  box-shadow:
+    0 5px 14px rgba(88,67,45,.14),
+    0 0 0 6px rgba(200,166,107,.10),
+    inset 0 1px 0 rgba(255,255,255,.90)!important;
+}
+
+.key-btn:active::after,
+.key-btn.key-pressed::after{
+  width:110px;
+  height:110px;
+  opacity:1;
+}
+
+.key-delete,
+.key-clear{
+  width:100%!important;
+  min-width:98px!important;
+  max-width:none!important;
+  height:56px!important;
+  min-height:56px!important;
+  max-height:56px!important;
+  border-radius:999px!important;
+  font-size:15px!important;
+  font-weight:950!important;
+  aspect-ratio:auto!important;
+  padding:0 14px!important;
+  background:linear-gradient(135deg,rgba(255,248,239,.98),rgba(255,255,255,.90))!important;
+}
+
+.key-delete:active,
+.key-clear:active,
+.key-delete.key-pressed,
+.key-clear.key-pressed{
+  transform:scale(.96)!important;
+}
+
+.phone-display-wrap{
+  transition:box-shadow .18s ease,border-color .18s ease,transform .18s ease!important;
+}
+
+.phone-display-wrap.phone-display-glow{
+  border-color:rgba(200,166,107,.62)!important;
+  box-shadow:
+    0 0 0 5px rgba(200,166,107,.10),
+    0 14px 32px rgba(88,67,45,.08)!important;
+  transform:translateY(-1px)!important;
+}
+
+.phone-display{
+  transition:transform .14s ease, opacity .14s ease!important;
+}
+
+.phone-display.phone-digit-pop{
+  animation:lumiDigitPop .18s ease both;
+}
+
+@keyframes lumiDigitPop{
+  0%{transform:scale(.985);opacity:.82}
+  55%{transform:scale(1.018);opacity:1}
+  100%{transform:scale(1);opacity:1}
+}
+
+@media (min-width:900px) and (max-width:1366px) and (orientation:landscape){
+  .keypad{
+    grid-template-columns:repeat(3,68px)!important;
+    gap:12px 22px!important;
+    max-width:380px!important;
+  }
+  .key-btn{
+    width:68px!important;
+    height:68px!important;
+    min-width:68px!important;
+    min-height:68px!important;
+    max-width:68px!important;
+    max-height:68px!important;
+    font-size:28px!important;
+  }
+  .key-delete,
+  .key-clear{
+    width:100%!important;
+    min-width:92px!important;
+    height:52px!important;
+    min-height:52px!important;
+    max-height:52px!important;
+    font-size:14px!important;
+  }
+}
+
+
+/* Compatibility placeholders: keep JS working but keep UI clean */
+#stepTitle.hidden,
+#stepSubtitle.hidden,
+.step-row{
+  display:none!important;
+}
+
+
+/* LUMI PRO KEYPAD BEHAVIOR — icon controls + long-press delete */
+.keypad{
+  grid-template-columns:repeat(3,76px)!important;
+  gap:20px 30px!important;
+  justify-content:center!important;
+  max-width:440px!important;
+}
+
+.key-delete,
+.key-clear{
+  width:76px!important;
+  height:54px!important;
+  min-width:76px!important;
+  min-height:54px!important;
+  max-width:76px!important;
+  max-height:54px!important;
+  aspect-ratio:auto!important;
+  border-radius:999px!important;
+  font-size:28px!important;
+  letter-spacing:0!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  padding:0!important;
+  background:
+    radial-gradient(circle at 35% 25%,rgba(255,255,255,.94),rgba(255,255,255,.64)),
+    linear-gradient(135deg,rgba(255,248,239,.98),rgba(255,255,255,.90))!important;
+  color:var(--muted)!important;
+}
+
+.key-delete{
+  color:var(--gold-deep)!important;
+}
+
+.key-clear{
+  color:#9b7a45!important;
+  opacity:.72!important;
+}
+
+.key-delete:active,
+.key-delete.key-pressed{
+  background:rgba(200,166,107,.18)!important;
+  color:var(--gold-deep)!important;
+}
+
+.key-clear:active,
+.key-clear.key-pressed{
+  background:rgba(180,91,91,.12)!important;
+  color:#9f3f3f!important;
+  opacity:1!important;
+}
+
+.key-delete.long-press-active{
+  box-shadow:
+    0 0 0 7px rgba(200,166,107,.13),
+    0 8px 22px rgba(88,67,45,.10)!important;
+  transform:scale(.94)!important;
+}
+
+.key-delete.long-press-active::before{
+  content:"Clear";
+  position:absolute;
+  bottom:-26px;
+  left:50%;
+  transform:translateX(-50%);
+  color:var(--gold-deep);
+  font-size:11px;
+  font-weight:950;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+  white-space:nowrap;
+}
+
+.phone-display-wrap.phone-clear-glow{
+  border-color:rgba(180,91,91,.38)!important;
+  box-shadow:0 0 0 5px rgba(180,91,91,.08),0 14px 32px rgba(88,67,45,.08)!important;
+}
+
+@media (min-width:900px) and (max-width:1366px) and (orientation:landscape){
+  .keypad{
+    grid-template-columns:repeat(3,68px)!important;
+    gap:14px 28px!important;
+    max-width:410px!important;
+  }
+
+  .key-delete,
+  .key-clear{
+    width:68px!important;
+    height:48px!important;
+    min-width:68px!important;
+    min-height:48px!important;
+    max-width:68px!important;
+    max-height:48px!important;
+    font-size:25px!important;
+  }
+}
+
+
+/* LUMI ALIGNMENT UPDATE — make delete/clear circular like 0 */
+.keypad{
+  display:grid!important;
+  grid-template-columns:repeat(3,76px)!important;
+  gap:18px 28px!important;
+  justify-content:center!important;
+  align-items:center!important;
+}
+
+.key-delete,
+.key-clear{
+  width:76px!important;
+  height:76px!important;
+  min-width:76px!important;
+  min-height:76px!important;
+  max-width:76px!important;
+  max-height:76px!important;
+  border-radius:50%!important;
+  font-size:28px!important;
+  font-weight:900!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+
+  background:
+    radial-gradient(circle at 35% 25%,rgba(255,255,255,.92),rgba(255,255,255,.62)),
+    linear-gradient(135deg,rgba(255,250,240,.82),rgba(255,255,255,.9))!important;
+
+  border:1.5px solid rgba(200,166,107,.30)!important;
+
+  box-shadow:
+    0 10px 24px rgba(88,67,45,.08),
+    inset 0 1px 0 rgba(255,255,255,.88)!important;
+}
+
+.key-delete{ font-size:30px!important; color:#8a6a3c!important; }
+.key-clear{ font-size:26px!important; color:#c2a57a!important; opacity:.85!important; }
+
+
+/* LUMI PHONE DISPLAY PRO — single-line + premium digit animation */
+.phone-display-wrap{
+  overflow:hidden!important;
+}
+
+.phone-display{
+  white-space:nowrap!important;
+  overflow:hidden!important;
+  text-overflow:clip!important;
+  font-size:clamp(34px,4.2vw,50px)!important;
+  letter-spacing:.035em!important;
+  line-height:1!important;
+  min-height:58px!important;
+  max-width:100%!important;
+  transform-origin:center!important;
+}
+
+.phone-display.empty{
+  opacity:.62!important;
+  letter-spacing:.04em!important;
+}
+
+.phone-display.phone-digit-pop{
+  animation:lumiPhoneDigitPop .18s ease both!important;
+}
+
+.phone-display-wrap.phone-display-glow{
+  border-color:rgba(200,166,107,.62)!important;
+  box-shadow:
+    0 0 0 5px rgba(200,166,107,.10),
+    0 14px 32px rgba(88,67,45,.08)!important;
+}
+
+.phone-display-wrap.phone-clear-glow{
+  border-color:rgba(180,91,91,.38)!important;
+  box-shadow:
+    0 0 0 5px rgba(180,91,91,.08),
+    0 14px 32px rgba(88,67,45,.08)!important;
+}
+
+@keyframes lumiPhoneDigitPop{
+  0%{transform:scale(.982);opacity:.78;filter:blur(.2px)}
+  52%{transform:scale(1.015);opacity:1;filter:blur(0)}
+  100%{transform:scale(1);opacity:1;filter:blur(0)}
+}
+
+@media (min-width:900px) and (max-width:1366px) and (orientation:landscape){
+  .phone-display{
+    font-size:clamp(30px,3.6vw,44px)!important;
+    letter-spacing:.025em!important;
+  }
+  .phone-display-wrap{
+    padding-left:18px!important;
+    padding-right:18px!important;
+  }
+}
+
+
+/* LUMI KEYPAD 20% LARGER + CONTINUE ALIGNMENT */
+.phone-keypad-panel{
+  display:flex!important;
+  flex-direction:column!important;
+  justify-content:space-between!important;
+  height:100%!important;
+}
+
+.keypad{
+  grid-template-columns:repeat(3,92px)!important;
+  gap:20px 32px!important;
+  justify-content:center!important;
+  align-items:center!important;
+  margin:10px auto 18px!important;
+  max-width:470px!important;
+}
+
+.key-btn{
+  width:92px!important;
+  height:92px!important;
+  min-width:92px!important;
+  min-height:92px!important;
+  max-width:92px!important;
+  max-height:92px!important;
+  font-size:34px!important;
+}
+
+.key-delete,
+.key-clear{
+  width:92px!important;
+  height:92px!important;
+  min-width:92px!important;
+  min-height:92px!important;
+  max-width:92px!important;
+  max-height:92px!important;
+  border-radius:50%!important;
+}
+
+.key-delete{font-size:34px!important;}
+.key-clear{font-size:30px!important;}
+
+.phone-actions{
+  margin-top:auto!important;
+  width:100%!important;
+}
+
+.phone-actions .btn-primary,
+#lookupPhoneBtn{
+  height:64px!important;
+  min-height:64px!important;
+  border-radius:24px!important;
+  font-size:21px!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+}
+
+@media (min-width:900px) and (max-width:1366px) and (orientation:landscape){
+  .keypad{
+    grid-template-columns:repeat(3,82px)!important;
+    gap:16px 28px!important;
+    max-width:430px!important;
+    margin:8px auto 14px!important;
+  }
+
+  .key-btn,
+  .key-delete,
+  .key-clear{
+    width:82px!important;
+    height:82px!important;
+    min-width:82px!important;
+    min-height:82px!important;
+    max-width:82px!important;
+    max-height:82px!important;
+  }
+
+  .key-btn{font-size:31px!important;}
+  .key-delete{font-size:31px!important;}
+  .key-clear{font-size:27px!important;}
+
+  .phone-actions .btn-primary,
+  #lookupPhoneBtn{
+    height:58px!important;
+    min-height:58px!important;
+  }
+}
+
+
+/* LUMI LUXURY STICKY CTA BAR — phone screen */
+body.phone-step-active .phone-display-wrap,
+#step1 .phone-display-wrap{
+  padding:14px 18px!important;
+  border-radius:20px!important;
+  transform:scale(.90)!important;
+  transform-origin:top center!important;
+}
+
+body.phone-step-active .phone-display,
+#step1 .phone-display{
+  font-size:clamp(30px,3.8vw,44px)!important;
+  min-height:46px!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+}
+
+body.phone-step-active .phone-keypad-panel,
+#step1 .phone-keypad-panel{
+  position:relative!important;
+  display:flex!important;
+  flex-direction:column!important;
+  gap:10px!important;
+  padding-bottom:88px!important;
+  overflow:hidden!important;
+}
+
+body.phone-step-active .keypad,
+#step1 .keypad{
+  margin:4px auto 10px!important;
+}
+
+body.phone-step-active .phone-actions,
+#step1 .phone-actions{
+  position:absolute!important;
+  left:20px!important;
+  right:20px!important;
+  bottom:18px!important;
+  margin:0!important;
+  padding:10px!important;
+  border-radius:26px!important;
+  background:
+    linear-gradient(135deg,rgba(255,255,255,.72),rgba(255,250,240,.58)),
+    rgba(255,255,255,.74)!important;
+  border:1px solid rgba(200,166,107,.22)!important;
+  box-shadow:
+    0 -10px 30px rgba(88,67,45,.08),
+    0 12px 36px rgba(167,131,66,.12)!important;
+  backdrop-filter:blur(14px)!important;
+  z-index:50!important;
+}
+
+body.phone-step-active .phone-actions .btn-primary,
+body.phone-step-active #lookupPhoneBtn,
+#step1 .phone-actions .btn-primary,
+#step1 #lookupPhoneBtn{
+  width:100%!important;
+  height:58px!important;
+  min-height:58px!important;
+  border-radius:20px!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  font-size:21px!important;
+  box-shadow:0 12px 26px rgba(167,131,66,.22)!important;
+}
+
+body.phone-step-active #lookupPhoneBtn:not(:disabled),
+#step1 #lookupPhoneBtn:not(:disabled){
+  animation:lumiCtaReadyGlow 1.8s ease-in-out infinite;
+}
+
+@keyframes lumiCtaReadyGlow{
+  0%,100%{box-shadow:0 12px 26px rgba(167,131,66,.22)}
+  50%{box-shadow:0 14px 34px rgba(167,131,66,.34),0 0 0 5px rgba(200,166,107,.10)}
+}
+
+@media (min-width:900px) and (max-width:1366px) and (orientation:landscape){
+  body.phone-step-active .phone-keypad-panel,
+  #step1 .phone-keypad-panel{
+    padding-bottom:82px!important;
+  }
+
+  body.phone-step-active .phone-actions,
+  #step1 .phone-actions{
+    left:18px!important;
+    right:18px!important;
+    bottom:16px!important;
+    padding:9px!important;
+  }
+
+  body.phone-step-active .phone-actions .btn-primary,
+  body.phone-step-active #lookupPhoneBtn,
+  #step1 .phone-actions .btn-primary,
+  #step1 #lookupPhoneBtn{
+    height:54px!important;
+    min-height:54px!important;
+    font-size:20px!important;
+  }
+}
+
+
+/* LUMI KEYPAD 10% SMALLER (refined balance) */
+.keypad{
+  grid-template-columns:repeat(3,82px)!important;
+  gap:18px 28px!important;
+}
+
+.key-btn,
+.key-delete,
+.key-clear{
+  width:82px!important;
+  height:82px!important;
+  min-width:82px!important;
+  min-height:82px!important;
+  max-width:82px!important;
+  max-height:82px!important;
+}
+
+.key-btn{
+  font-size:30px!important;
+}
+
+.key-delete{
+  font-size:30px!important;
+}
+
+.key-clear{
+  font-size:26px!important;
+}
+
+
+/* LUMI PADDING COMPRESSION (targeted) */
+.card, .panel{
+  padding:18px 20px !important;
+}
+
+.main-content{
+  gap:16px !important;
+}
+
+.two-column-layout{
+  gap:16px !important;
+}
+
+.lumi-rewards-card{
+  padding:16px 18px !important;
+}
+
+.lumi-rewards-card .points-box{
+  padding:18px !important;
+}
+
+/* keep keypad and CTA unchanged */
+
+
+/* LUMI FINAL LOCKED LAYOUT — CTA always visible, no kiosk confusion */
+#step1 .phone-keypad-panel{
+  position:relative!important;
+  display:flex!important;
+  flex-direction:column!important;
+  height:100%!important;
+  padding-bottom:96px!important;
+  overflow:hidden!important;
+}
+
+#step1 .phone-display-wrap{
+  flex:0 0 auto!important;
+}
+
+#step1 .keypad{
+  flex:1 1 auto!important;
+  align-content:center!important;
+  margin:4px auto 10px!important;
+}
+
+#step1 .phone-actions{
+  position:absolute!important;
+  left:18px!important;
+  right:18px!important;
+  bottom:16px!important;
+  margin:0!important;
+  padding:10px!important;
+  border-radius:26px!important;
+  background:
+    linear-gradient(135deg,rgba(255,255,255,.78),rgba(255,250,240,.64)),
+    rgba(255,255,255,.80)!important;
+  border:1px solid rgba(200,166,107,.24)!important;
+  box-shadow:
+    0 -10px 30px rgba(88,67,45,.08),
+    0 12px 34px rgba(167,131,66,.14)!important;
+  backdrop-filter:blur(14px)!important;
+  z-index:80!important;
+}
+
+#step1 .phone-actions .btn-primary,
+#step1 #lookupPhoneBtn{
+  width:100%!important;
+  height:58px!important;
+  min-height:58px!important;
+  border-radius:20px!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  font-size:21px!important;
+}
+
+#step1 #lookupPhoneBtn:not(:disabled){
+  animation:lumiFinalCtaReady 1.8s ease-in-out infinite;
+}
+
+@keyframes lumiFinalCtaReady{
+  0%,100%{box-shadow:0 12px 26px rgba(167,131,66,.22)}
+  50%{box-shadow:0 14px 34px rgba(167,131,66,.34),0 0 0 5px rgba(200,166,107,.10)}
+}
+
+@media (min-width:900px) and (max-width:1366px) and (orientation:landscape){
+  #step1 .phone-keypad-panel{
+    padding-bottom:88px!important;
+  }
+
+  #step1 .phone-actions{
+    left:16px!important;
+    right:16px!important;
+    bottom:14px!important;
+    padding:9px!important;
+  }
+
+  #step1 .phone-actions .btn-primary,
+  #step1 #lookupPhoneBtn{
+    height:54px!important;
+    min-height:54px!important;
+    font-size:20px!important;
+  }
+}
+
+
+/* LUMI KEYPAD 15% SMALLER — final override */
+#step1 .keypad{
+  grid-template-columns:repeat(3,70px)!important;
+  gap:16px 24px!important;
+}
+
+#step1 .key-btn,
+#step1 .key-delete,
+#step1 .key-clear{
+  width:70px!important;
+  height:70px!important;
+  min-width:70px!important;
+  min-height:70px!important;
+  max-width:70px!important;
+  max-height:70px!important;
+}
+
+#step1 .key-btn{
+  font-size:26px!important;
+}
+
+#step1 .key-delete{
+  font-size:26px!important;
+}
+
+#step1 .key-clear{
+  font-size:22px!important;
+}
+
+@media (min-width:900px) and (max-width:1366px) and (orientation:landscape){
+  #step1 .keypad{
+    grid-template-columns:repeat(3,70px)!important;
+    gap:14px 22px!important;
+  }
+
+  #step1 .key-btn,
+  #step1 .key-delete,
+  #step1 .key-clear{
+    width:70px!important;
+    height:70px!important;
+    min-width:70px!important;
+    min-height:70px!important;
+    max-width:70px!important;
+    max-height:70px!important;
+  }
+
+  #step1 .key-btn{font-size:26px!important;}
+  #step1 .key-delete{font-size:26px!important;}
+  #step1 .key-clear{font-size:22px!important;}
+}
+
+</style>
+</head>
+<body>
+<div class="shell" style="margin-top: -10px !important;">
+  <section class="topbar" style="padding-bottom: 15px !important;padding-top: 10px !important;">
+    <div><div class="eyebrow">Lumi Nails • Self Check-in</div><h1>Welcome to Lumi</h1><div class="muted">Please check in below. Our team will call you shortly.</div></div>
+    <div><span class="pill" id="queuePill">Loading...</span><div class="mini-admin">Customer Kiosk</div></div>
+  </section>
+
+  <section id="formArea"  style="margin-top: -10px !important;">
+    <div class="card">
+<h2 id="stepTitle" class="hidden" aria-hidden="true"></h2>
+      <div id="stepSubtitle" class="hidden" aria-hidden="true"></div>
+
+      <div id="step1">
+        <div class="phone-kiosk-layout">
+          <div class="phone-offer-panel">
+            <div class="offer-kicker">Lumi Rewards</div>
+            <div class="offer-card">
+              <div class="offer-number">3</div>
+              <div class="offer-small">points</div>
+              <div class="offer-title">Get rewards on future visits</div>
+            </div>
+            <label class="sms-consent-row">
+              <input id="smsConsent" type="checkbox" checked />
+              <span>By checking this box and tapping Continue, I agree to receive appointment updates and promotional text messages from Lumi Nails.</span>
+            </label>
+          </div>
+
+          <div class="phone-keypad-panel">
+            <div class="phone-display-wrap">
+              <div class="phone-display-label">Phone number</div>
+              <div id="phoneDisplay" class="phone-display">( _ _ _ ) _ _ _ - _ _ _ _</div>
+              <input id="clientPhone" class="phone-hidden-input" type="tel" inputmode="none" autocomplete="tel" />
+            </div>
+
+            <div class="keypad" aria-label="Phone keypad">
+              <button type="button" class="key-btn" data-key="1">1</button>
+              <button type="button" class="key-btn" data-key="2">2</button>
+              <button type="button" class="key-btn" data-key="3">3</button>
+              <button type="button" class="key-btn" data-key="4">4</button>
+              <button type="button" class="key-btn" data-key="5">5</button>
+              <button type="button" class="key-btn" data-key="6">6</button>
+              <button type="button" class="key-btn" data-key="7">7</button>
+              <button type="button" class="key-btn" data-key="8">8</button>
+              <button type="button" class="key-btn" data-key="9">9</button>
+              <button type="button" class="key-btn key-delete" data-action="delete" aria-label="Delete one digit" title="Delete">⌫</button>
+              <button type="button" class="key-btn" data-key="0">0</button>
+              <button type="button" class="key-btn key-clear" data-action="clear" aria-label="Clear phone number" title="Clear">×</button>
+            </div>
+
+            <div class="buttons phone-actions" style="padding-right: 30px !important; margin-right: 20px !important;"><button class="btn-primary" id="lookupPhoneBtn" disabled>Continue</button></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="step2" class="hidden">
+        <div id="existingCustomerBox" class="existing-profile-card hidden"></div>
+
+        <div id="newCustomerFields" class="profile-wrap hidden">
+          <div class="profile-card">
+            <div class="profile-icon">✨</div>
+            <h3 class="profile-title">Welcome to Lumi</h3>
+            <div class="profile-sub">We couldn’t find your profile. Let’s get you checked in so we can call your name when you’re ready.</div>
+
+            <div class="profile-fields">
+              <div class="field">
+                <label for="firstName">First name</label>
+                <input id="firstName" type="text" placeholder="Example: Christina" autocomplete="given-name" />
+              </div>
+              <div class="field">
+                <label for="lastName">Last name</label>
+                <input id="lastName" type="text" placeholder="Optional" autocomplete="family-name" />
+              </div>
+              <div class="field full">
+                <label for="clientEmail">Email (optional)</label>
+                <input id="clientEmail" type="email" placeholder="Example: name@email.com" autocomplete="email" />
+                <div class="email-helper" aria-label="Email shortcuts">
+                  <span class="email-helper-label">Quick fill</span>
+                  <button type="button" class="email-chip" data-email-domain="@gmail.com">gmail</button>
+                  <button type="button" class="email-chip" data-email-domain="@yahoo.com">yahoo</button>
+                  <button type="button" class="email-chip" data-email-domain="@icloud.com">icloud</button>
+                  <button type="button" class="email-chip" data-email-domain="@hotmail.com">hotmail</button>
+                  <button type="button" class="email-chip" data-email-domain="@aol.com">aol</button>
+                  <button type="button" class="email-chip skip" id="skipEmailBtn">Skip email</button>
+                </div>
+                <div class="email-subnote">Email is optional. Phone number is enough to check in.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="buttons"><button class="btn-secondary" id="backTo1">Back</button><button class="btn-primary" id="toStep3">Continue</button></div>
+      </div>
+
+
+      <div id="stepQuickCheckin" class="hidden">
+        <div class="quick-checkin-panel">
+          <div class="quick-kicker">Lumi quick check-in</div>
+          <div class="quick-title">Welcome back, <span id="quickName">friend</span> ✨</div>
+          <div class="quick-sub">Returning customer? Check in faster with your last service.</div>
+
+          <div class="quick-last-card">
+            <div class="quick-last-label">Last visit</div>
+            <div class="quick-service-name" id="quickServiceName">Your previous service</div>
+            <div class="quick-service-meta" id="quickServiceMeta">We’ll use the same service and you can confirm the details.</div>
+          </div>
+
+          <div class="quick-actions">
+            <button class="btn-primary" id="quickSameServiceBtn" type="button">Continue same service ✨</button>
+            <button class="btn-secondary" id="quickChooseOtherBtn" type="button">Choose something else</button>
+          </div>
+
+          <div class="quick-note">You can still adjust visit type, technician preference, and details before check-in.</div>
+        </div>
+      </div>
+
+      <div id="step3" class="hidden">
+        <div class="status">Choose one or more services. Front Desk can adjust details if needed.</div>
+        <div id="servicesByGroup" class="services-scroll-card"></div>
+        <div class="selected-bar" id="serviceStickyBar">
+          <div class="sticky-left">
+            <div class="sticky-summary">
+              <strong id="selectedCountText">0 services selected</strong>
+              <div class="small-note" id="selectedNamesText">Please select at least one service.</div>
+            </div>
+            <span class="tag" id="selectedTotalText">Total: $0</span>
+          </div>
+          <div class="sticky-action">
+            <button class="btn-primary" id="toStep4" disabled>Continue</button>
+          </div>
+        </div>
+        <div class="buttons service-back-row"><button class="btn-secondary" id="backTo2">Back</button></div>
+      </div>
+
+
+      <div id="stepUpsell" class="hidden">
+        <div class="upsell-panel">
+          <div class="upsell-head">
+            <div>
+              <div class="upsell-kicker">Lumi AI Suggestion</div>
+              <div class="upsell-title" id="upsellTitleText">Enhance your experience</div>
+              <div class="upsell-sub" id="upsellSubText">Optional enhancements based on your selected service. You can skip this anytime.</div>
+            </div>
+            <span class="tag" id="upsellPotentialText">Optional</span>
+          </div>
+          <div class="status">These enhancements are optional. Choose any add-on or tap No thanks.</div><div id="upsellList" class="upsell-grid"></div>
+          <div id="upsellSummary" class="upsell-summary hidden"></div>
+          <div id="upsellListLive" class="upsell-grid" style="margin-top:18px;"></div>
+          <div class="upsell-actions">
+            <button class="btn-secondary" id="skipUpsellBtn" type="button">No thanks</button>
+            <button class="btn-primary" id="continueUpsellBtn" type="button">Continue</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="step4" class="hidden">
+        <div class="grid">
+          <div class="choice-card selected" data-visit="walk_in"><div><div class="choice-title">Walk-in</div><div class="choice-desc">I do not have an appointment.</div></div><div class="service-icon">🚶</div></div>
+          <div class="choice-card" data-visit="appointment"><div><div class="choice-title">Appointment</div><div class="choice-desc">I have an appointment today.</div></div><div class="service-icon">📅</div></div>
+        </div>
+        <div class="field hidden appt-time-wrap" id="apptTimeWrap">
+        <label>Appointment time (optional)</label>
+        <input id="appointmentTime" type="hidden" />
+        <div class="lumi-time-panel">
+          <div class="lumi-time-header">
+            <div>
+              <div class="lumi-time-title">Select appointment time</div>
+              <div class="lumi-time-sub">If you are a walk-in, you can skip this. Appointment guests can tap their scheduled time.</div>
+            </div>
+            <div class="lumi-selected-time" id="selectedTimePill">No time selected</div>
+          </div>
+          <div class="lumi-time-groups" id="timeSlotGroups"></div>
+          <div class="time-slot-clear"><button type="button" class="btn-secondary" id="clearTimeBtn">Clear time</button></div>
+        </div>
+      </div>
+        <div class="buttons"><button class="btn-secondary" id="backTo3">Back</button><button class="btn-primary" id="toStep5">Continue</button></div>
+      </div>
+
+      <div id="step5" class="hidden">
+        <div class="grid">
+          <div class="choice-card selected" data-pref="any"><div><div class="choice-title">First available</div><div class="choice-desc">Any qualified technician is okay.</div></div><div class="service-icon">✨</div></div>
+          <div class="choice-card" data-pref="requested"><div><div class="choice-title">Request a technician</div><div class="choice-desc">I prefer someone specific.</div></div><div class="service-icon">💅</div></div>
+        </div>
+        <div class="field hidden" id="techSelectWrap"><label for="requestedTech">Choose technician</label><select id="requestedTech"></select></div>
+        <div class="grid hidden" id="flexWrap">
+          <div class="choice-card selected" data-flex="false"><div><div class="choice-title">Wait for my requested tech</div><div class="choice-desc">I only want this technician.</div></div></div>
+          <div class="choice-card" data-flex="true"><div><div class="choice-title">Flexible if faster</div><div class="choice-desc">I prefer them, but another qualified tech is okay.</div></div></div>
+        </div>
+        <div class="buttons"><button class="btn-secondary" id="backTo4">Back</button><button class="btn-primary" id="toStep6">Continue</button></div>
+      </div>
+
+      <div id="step6" class="hidden">
+        <div class="summary" id="summaryBox"></div>
+        <div class="status" id="statusMsg">Please confirm your check-in.</div>
+        <div class="buttons"><button class="btn-secondary" id="backTo5">Back</button><button class="btn-primary" id="submitBtn">Check in now</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="successArea" class="success-card hidden">
+    <div class="success-icon">✓</div>
+    <h2>You are checked in</h2>
+    <p id="successText">Thank you. Please have a seat — our team will call you shortly.</p>
+    <div class="wait-box" id="waitText">Estimated wait: 10–20 minutes</div>
+<div class="buttons" style="justify-content:center"><button class="btn-primary" id="newCheckinBtn" style="max-width:340px">Check in another guest</button></div>
+  
+<div id="birthdayBox" style="margin-top:24px;display:none;">
+  <div style="font-weight:900;font-size:20px;margin-bottom:8px;">🎁 Birthday Reward</div>
+  <div style="color:#7c746a;margin-bottom:12px;">
+    Add your birthday to receive a special birthday gift from Lumi. (Optional)
+  </div>
+
+  <div style="display:flex;gap:10px;justify-content:center;margin-bottom:12px;">
+    <select id="birthMonth">
+      <option value="">Month</option>
+      <option>Jan</option><option>Feb</option><option>Mar</option>
+      <option>Apr</option><option>May</option><option>Jun</option>
+      <option>Jul</option><option>Aug</option><option>Sep</option>
+      <option>Oct</option><option>Nov</option><option>Dec</option>
+    </select>
+
+    <select id="birthDay">
+      <option value="">Day</option>
+<option>1</option>
+<option>2</option>
+<option>3</option>
+<option>4</option>
+<option>5</option>
+<option>6</option>
+<option>7</option>
+<option>8</option>
+<option>9</option>
+<option>10</option>
+<option>11</option>
+<option>12</option>
+<option>13</option>
+<option>14</option>
+<option>15</option>
+<option>16</option>
+<option>17</option>
+<option>18</option>
+<option>19</option>
+<option>20</option>
+<option>21</option>
+<option>22</option>
+<option>23</option>
+<option>24</option>
+<option>25</option>
+<option>26</option>
+<option>27</option>
+<option>28</option>
+<option>29</option>
+<option>30</option>
+<option>31</option>
+    </select>
+  </div>
+
+  <div style="display:flex;gap:12px;justify-content:center;">
+    <button onclick="skipBirthday()" class="btn-secondary">Skip</button>
+    <button onclick="saveBirthday()" class="btn-primary">Save 🎁</button>
+  </div>
+</div>
+
+</section>
+</div>
+
+<script>
+const TABLES={CUSTOMERS:'customers', QUEUE:'queue_entries', GROUPS:'service_groups', SERVICES:'services', TECHS:'technicians'};
+const ALL_SKILL='all_services';
+const COMBO_GROUP_NAME='Combo / Multiple Services';
+const els={
+ queuePill:document.getElementById('queuePill'),stepTitle:document.getElementById('stepTitle'),stepSubtitle:document.getElementById('stepSubtitle'),
+ pills:[1,2,3,4,5,6].map(n=>document.getElementById('pill'+n) || {classList:{add(){},remove(){},toggle(){}}}),steps:[1,2,3,4,5,6].map(n=>document.getElementById('step'+n)),
+ clientPhone:document.getElementById('clientPhone'),lookupPhoneBtn:document.getElementById('lookupPhoneBtn'),existingCustomerBox:document.getElementById('existingCustomerBox'),newCustomerFields:document.getElementById('newCustomerFields'),firstName:document.getElementById('firstName'),lastName:document.getElementById('lastName'),clientEmail:document.getElementById('clientEmail'),
+ servicesByGroup:document.getElementById('servicesByGroup'),selectedCountText:document.getElementById('selectedCountText'),selectedNamesText:document.getElementById('selectedNamesText'),selectedTotalText:document.getElementById('selectedTotalText'),
+ requestedTech:document.getElementById('requestedTech'),techSelectWrap:document.getElementById('techSelectWrap'),flexWrap:document.getElementById('flexWrap'),apptTimeWrap:document.getElementById('apptTimeWrap'),appointmentTime:document.getElementById('appointmentTime'),selectedTimePill:document.getElementById('selectedTimePill'),timeSlotGroups:document.getElementById('timeSlotGroups'),clearTimeBtn:document.getElementById('clearTimeBtn'),summaryBox:document.getElementById('summaryBox'),statusMsg:document.getElementById('statusMsg'),submitBtn:document.getElementById('submitBtn'),formArea:document.getElementById('formArea'),successArea:document.getElementById('successArea'),successText:document.getElementById('successText'),waitText:document.getElementById('waitText'),newCheckinBtn:document.getElementById('newCheckinBtn'),stepQuickCheckin:document.getElementById('stepQuickCheckin'),quickName:document.getElementById('quickName'),quickServiceName:document.getElementById('quickServiceName'),quickServiceMeta:document.getElementById('quickServiceMeta'),quickSameServiceBtn:document.getElementById('quickSameServiceBtn'),quickChooseOtherBtn:document.getElementById('quickChooseOtherBtn'),stepUpsell:document.getElementById('stepUpsell'),upsellList:document.getElementById('upsellList'),upsellSummary:document.getElementById('upsellSummary'),upsellPotentialText:document.getElementById('upsellPotentialText'),skipUpsellBtn:document.getElementById('skipUpsellBtn'),continueUpsellBtn:document.getElementById('continueUpsellBtn'),techAiPanel:document.getElementById('techAiPanel'),techAiBody:document.getElementById('techAiBody'),techAiSub:document.getElementById('techAiSub')
+};
+let appState={groups:[],services:[],techs:[],queue:[],customersEmailColumn:true,usingFallbackServices:false};
+
+// Built-in fallback menu so the kiosk never gets stuck on "Loading services...".
+// Supabase services are still used first; this only displays when the DB menu cannot load yet.
+const FALLBACK_GROUPS = [
+  {id:'fallback_mani', name:'Manicure', display_order:1, is_fallback:true},
+  {id:'fallback_pedi', name:'Pedicure', display_order:2, is_fallback:true},
+  {id:'fallback_dip', name:'Dip Powder', display_order:3, is_fallback:true},
+  {id:'fallback_gelx', name:'Gel-X', display_order:4, is_fallback:true},
+  {id:'fallback_hybrid', name:'G-Hybrid Gel', display_order:5, is_fallback:true},
+  {id:'fallback_gelpedi', name:'Gel Pedi', display_order:6, is_fallback:true}
+];
+const FALLBACK_SERVICES = [
+  {id:'fallback_mani_quick', service_group_id:'fallback_mani', name:'Quick Hand Reboot', price:30, turn_weight:1, duration_minutes:30, display_order:1, is_fallback:true},
+  {id:'fallback_mani_ultimate', service_group_id:'fallback_mani', name:'Ultimate Hand Therapy Experience', price:69, turn_weight:1, duration_minutes:60, display_order:2, is_fallback:true},
+  {id:'fallback_mani_collagen', service_group_id:'fallback_mani', name:'Non-Toxic Gel Manicure with Collagen Glove', price:50, turn_weight:1, duration_minutes:45, display_order:3, is_fallback:true},
+  {id:'fallback_mani_dazzle', service_group_id:'fallback_mani', name:'Dazzle Dry Manicure', price:45, turn_weight:1, duration_minutes:45, display_order:4, is_fallback:true},
+
+  {id:'fallback_pedi_classic', service_group_id:'fallback_pedi', name:'Classic Lumi Pedicure', price:45, turn_weight:1, duration_minutes:45, display_order:1, is_fallback:true},
+  {id:'fallback_pedi_aroma', service_group_id:'fallback_pedi', name:'Lumi Aroma Spa Pedicure', price:67, turn_weight:1, duration_minutes:60, display_order:2, is_fallback:true},
+  {id:'fallback_pedi_organic', service_group_id:'fallback_pedi', name:'Lumi Organic Refresh Pedicure', price:79, turn_weight:1, duration_minutes:70, display_order:3, is_fallback:true},
+  {id:'fallback_pedi_silk', service_group_id:'fallback_pedi', name:'Lumi Silk Signature Pedicure', price:95, turn_weight:1, duration_minutes:80, display_order:4, is_fallback:true},
+  {id:'fallback_pedi_royal', service_group_id:'fallback_pedi', name:'Lumi Royal Ozone Pedicure', price:125, turn_weight:1, duration_minutes:95, display_order:5, is_fallback:true},
+
+  {id:'fallback_dip_natural', service_group_id:'fallback_dip', name:'Dipping On Nature Nails', price:55, turn_weight:1, duration_minutes:60, display_order:1, is_fallback:true},
+  {id:'fallback_dip_tips', service_group_id:'fallback_dip', name:'Dipping With Tips', price:65, turn_weight:1, duration_minutes:75, display_order:2, is_fallback:true},
+  {id:'fallback_dip_french', service_group_id:'fallback_dip', name:'Dipping French', price:65, turn_weight:1, duration_minutes:75, display_order:3, is_fallback:true},
+  {id:'fallback_dip_french_tips', service_group_id:'fallback_dip', name:'Dipping French with Tip', price:75, turn_weight:1, duration_minutes:85, display_order:4, is_fallback:true},
+  {id:'fallback_dip_ombre', service_group_id:'fallback_dip', name:'Dipping Ombre', price:65, turn_weight:1, duration_minutes:80, display_order:5, is_fallback:true},
+  {id:'fallback_dip_ombre_tips', service_group_id:'fallback_dip', name:'Dipping Ombre with Tip', price:75, turn_weight:1, duration_minutes:90, display_order:6, is_fallback:true},
+
+  {id:'fallback_gelx_full', service_group_id:'fallback_gelx', name:'Gel X Full Set', price:75, turn_weight:1, duration_minutes:75, display_order:1, is_fallback:true},
+  {id:'fallback_gelx_takeoff', service_group_id:'fallback_gelx', name:'Gel X Full Set with Take Off', price:80, turn_weight:1, duration_minutes:90, display_order:2, is_fallback:true},
+  {id:'fallback_gelx_refill', service_group_id:'fallback_gelx', name:'Gel X Refill', price:63, turn_weight:1, duration_minutes:70, display_order:3, is_fallback:true},
+
+  {id:'fallback_hybrid_full', service_group_id:'fallback_hybrid', name:'Hybrid Gel Full Set', price:70, turn_weight:1, duration_minutes:75, display_order:1, is_fallback:true},
+  {id:'fallback_hybrid_refill', service_group_id:'fallback_hybrid', name:'Hybrid Gel Refill', price:63, turn_weight:1, duration_minutes:70, display_order:2, is_fallback:true},
+
+  {id:'fallback_gelpedi_classic', service_group_id:'fallback_gelpedi', name:'Classic Lumi Pedicure + Gel', price:60, turn_weight:1, duration_minutes:60, display_order:1, is_fallback:true},
+  {id:'fallback_gelpedi_aroma', service_group_id:'fallback_gelpedi', name:'Lumi Aroma Spa Pedicure + Gel', price:82, turn_weight:1, duration_minutes:75, display_order:2, is_fallback:true},
+  {id:'fallback_gelpedi_organic', service_group_id:'fallback_gelpedi', name:'Lumi Organic Refresh Pedicure + Gel', price:94, turn_weight:1, duration_minutes:85, display_order:3, is_fallback:true},
+  {id:'fallback_gelpedi_silk', service_group_id:'fallback_gelpedi', name:'Lumi Silk Signature Pedicure + Gel', price:110, turn_weight:1, duration_minutes:95, display_order:4, is_fallback:true},
+  {id:'fallback_gelpedi_royal', service_group_id:'fallback_gelpedi', name:'Lumi Royal Ozone Pedicure + Gel', price:140, turn_weight:1, duration_minutes:110, display_order:5, is_fallback:true}
+];
+function useFallbackMenu(){
+  appState.usingFallbackServices=true;
+  appState.groups=FALLBACK_GROUPS.map(g=>({...g}));
+  appState.services=FALLBACK_SERVICES.map(s=>({...s}));
+}
+function isUuid(value){return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(value||''));}
+function dbId(value){return isUuid(value)?value:null;}
+let model={phone:'',customer:null,isNewCustomer:false,name:'',email:'',selectedServices:[],selectedUpsells:[],lastServices:[],quickCheckinOffered:false,fromQuickCheckin:false,customerStats:null,preferredTech:null,upsellAutoSelected:false,visitType:'walk_in',appointmentTime:null,pref:'any',requestedTechId:null,isFlexible:true};
+let realtimeChannel=null;
+function today(){
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+function nowIso(){return new Date().toISOString()}
+
+
+function time24ToLabel(time24){
+  if(!time24) return '';
+  const parts=String(time24).split(':').map(Number);
+  const h=parts[0], m=parts[1];
+  const suffix = h >= 12 ? 'PM' : 'AM';
+  const hour = h % 12 || 12;
+  return `${hour}:${String(m).padStart(2,'0')} ${suffix}`;
+}
+
+function syncVisitUI(){
+  document.querySelectorAll('[data-visit]').forEach(card=>{
+    card.classList.toggle('selected', card.dataset.visit === model.visitType);
+  });
+
+  if(els.apptTimeWrap){
+    const isAppointment = model.visitType === 'appointment';
+    els.apptTimeWrap.classList.toggle('hidden', !isAppointment);
+
+    if(!isAppointment){
+      model.appointmentTime = null;
+      if(els.appointmentTime) els.appointmentTime.value = '';
+      if(els.selectedTimePill) els.selectedTimePill.textContent = 'No time selected';
+    }
+  }
+
+  if(model.visitType === 'appointment'){
+    renderTimeSlots();
+  }
+}
+
+function renderTimeSlots(){
+  if(!els.timeSlotGroups) return;
+  const groups=[
+    {title:'Morning',icon:'☀️',slots:['09:00','09:30','10:00','10:30','11:00','11:30']},
+    {title:'Afternoon',icon:'🌿',slots:['12:00','12:30','13:00','13:30','14:00','14:30','15:00','15:30']},
+    {title:'Evening',icon:'✨',slots:['16:00','16:30','17:00','17:30','18:00','18:30']}
+  ];
+  els.timeSlotGroups.innerHTML=groups.map(group=>`
+    <div class="lumi-time-group">
+      <div class="lumi-time-group-title">${group.icon} ${group.title}</div>
+      <div class="lumi-time-slots">
+        ${group.slots.map(slot=>`
+          <button type="button" class="time-slot-btn ${model.appointmentTime===slot?'selected':''}" data-time-slot="${slot}">
+            ${time24ToLabel(slot)}
+          </button>`).join('')}
+      </div>
+    </div>`).join('');
+  els.timeSlotGroups.querySelectorAll('[data-time-slot]').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      model.appointmentTime=btn.dataset.timeSlot;
+      if(els.appointmentTime) els.appointmentTime.value=model.appointmentTime;
+      updateSelectedTimePill();
+      renderTimeSlots();
+    });
+  });
+  updateSelectedTimePill();
+}
+function updateSelectedTimePill(){
+  if(!els.selectedTimePill) return;
+  els.selectedTimePill.textContent=model.appointmentTime ? `Selected: ${time24ToLabel(model.appointmentTime)}` : 'No time selected';
+}
+
+function appointmentTimeValue(){
+  if(!model.appointmentTime) return null;
+
+  // Supabase column is timestamp with time zone, so "14:33" alone will fail.
+  // Convert today's selected time into a full ISO timestamp.
+  if(/^\d{2}:\d{2}$/.test(model.appointmentTime)){
+    const [h,m] = model.appointmentTime.split(':').map(Number);
+    const d = new Date();
+    d.setHours(h, m, 0, 0);
+    return d.toISOString();
+  }
+
+  return model.appointmentTime;
+}
+
+function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;')}
+function phoneDigits(s){return String(s||'').replace(/\D/g,'')}
+function formatPhone(d){const x=phoneDigits(d); if(x.length===10)return `(${x.slice(0,3)}) ${x.slice(3,6)}-${x.slice(6)}`; return d}
+function dollars(n){const v=Number(n||0); return v?`$${v.toFixed(0)}`:'Price varies'}
+function normalizeSkill(v){return String(v||'').trim().toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')}
+function groupKey(g){return normalizeSkill(g?.name||g?.id||'')}
+function isComboGroup(g){return String(g?.name||'').toLowerCase().includes('combo')}
+function normalizeTech(t){const skills=Array.isArray(t.skills)?t.skills.map(String):[ALL_SKILL];return {...t,active:t.is_active!==false&&t.active!==false,status:String(t.status||'ready').toLowerCase(),skills,skill_keys:skills.map(normalizeSkill)}}
+function techCanDoAnySelected(tech){if(!model.selectedServices.length)return true;if(tech.skills.includes(ALL_SKILL)||tech.skill_keys.includes(ALL_SKILL))return true;return model.selectedServices.some(s=>tech.skills.includes(String(s.service_group_id))||tech.skill_keys.includes(normalizeSkill(s.group_name)))}
+
+function serviceTurnWeight(s){
+  const raw = (s && (s.turn_weight ?? s.turnWeight));
+  if(raw === null || raw === undefined || raw === '') return 1;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : 1;
+}
+
+function selectedTotal(){return model.selectedServices.reduce((sum,s)=>sum+Number(s.price||0),0)}
+function estimateWait(){const q=appState.queue.length;const ready=appState.techs.filter(t=>t.active&&t.status==='ready').length;const pressure=Math.max(0,q-ready);if(pressure<=0)return'Estimated wait: 5–10 minutes';if(pressure<=2)return'Estimated wait: 10–20 minutes';if(pressure<=5)return'Estimated wait: 20–35 minutes';return'Estimated wait: 35+ minutes'}
+const ICONS=[['manicure','💅'],['pedi','🦶'],['dip','🌿'],['gel-x','💎'],['gel x','💎'],['hybrid','🤍'],['combo','➕']];
+function groupIcon(name){const n=String(name||'').toLowerCase();return (ICONS.find(([k])=>n.includes(k))||['','✨'])[1]}
+async function safeSelectCustomerByPhone(phone){
+  let res = await supabaseClient
+    .from(TABLES.CUSTOMERS)
+    .select('id,name,phone,email,birthday_month,birthday_day,created_at')
+    .eq('phone',phone)
+    .maybeSingle();
+
+  if(res.error && /birthday_month|birthday_day|email|column/i.test(res.error.message||'')){
+    appState.customersEmailColumn=false;
+    res = await supabaseClient
+      .from(TABLES.CUSTOMERS)
+      .select('id,name,phone,email,created_at')
+      .eq('phone',phone)
+      .maybeSingle();
+  }
+
+  if(res.error && /email|column/i.test(res.error.message||'')){
+    appState.customersEmailColumn=false;
+    res = await supabaseClient
+      .from(TABLES.CUSTOMERS)
+      .select('id,name,phone,created_at')
+      .eq('phone',phone)
+      .maybeSingle();
+  }
+
+  if(res.error) throw res.error;
+  return res.data||null;
+}
+async function insertCustomer(data){
+  let payload={name:data.name,phone:data.phone,email:data.email||null,created_at:nowIso()};
+  let res=await supabaseClient.from(TABLES.CUSTOMERS).insert(payload).select('id,name,phone,email,birthday_month,birthday_day,created_at').single();
+  if(res.error && /email|column/i.test(res.error.message||'')){
+    appState.customersEmailColumn=false;
+    delete payload.email;
+    res=await supabaseClient.from(TABLES.CUSTOMERS).insert(payload).select('id,name,phone,birthday_month,birthday_day,created_at').single();
+  }
+  if(res.error) throw res.error;
+  return res.data;
+}
+async function updateCustomer(customerId,data){
+  if(!customerId)return null;
+  const payload={name:data.name,phone:data.phone,email:data.email||null};
+
+  let res=await supabaseClient
+    .from(TABLES.CUSTOMERS)
+    .update(payload)
+    .eq('id',customerId)
+    .select('id,name,phone,email,birthday_month,birthday_day')
+    .single();
+
+  if(res.error && /birthday_month|birthday_day|email|column/i.test(res.error.message||'')){
+    delete payload.email;
+    res=await supabaseClient
+      .from(TABLES.CUSTOMERS)
+      .update(payload)
+      .eq('id',customerId)
+      .select('id,name,phone')
+      .single();
+  }
+
+  if(res.error) throw res.error;
+
+  // Preserve birthday from the lookup if the update response did not include those columns.
+  return {
+    ...(model.customer || {}),
+    ...(res.data || {})
+  };
+}
+async function loadAll(){
+  try{
+    // Read each table separately so one missing optional column does not freeze the kiosk service screen.
+    let groupsRes=await supabaseClient.from(TABLES.GROUPS).select('*').order('display_order',{ascending:true}).order('name');
+    if(groupsRes.error) throw groupsRes.error;
+    let servicesRes=await supabaseClient.from(TABLES.SERVICES).select('*').order('display_order',{ascending:true}).order('name');
+    if(servicesRes.error) throw servicesRes.error;
+    let techRes=await supabaseClient.from(TABLES.TECHS).select('*').order('name');
+    if(techRes.error) throw techRes.error;
+    let queueRes=await supabaseClient.from(TABLES.QUEUE).select('id,status,queue_date').eq('queue_date',today()).eq('status','waiting');
+    if(queueRes.error) throw queueRes.error;
+
+    const dbGroups=(groupsRes.data||[]).filter(g=>g.is_active!==false && g.active!==false);
+    const dbServices=(servicesRes.data||[]).filter(s=>s.is_active!==false && s.active!==false);
+    if(dbGroups.length && dbServices.length){
+      appState.usingFallbackServices=false;
+      appState.groups=dbGroups;
+      appState.services=dbServices;
+    }else{
+      useFallbackMenu();
+    }
+    appState.techs=(techRes.data||[]).filter(t=>t.is_active!==false && t.active!==false).map(normalizeTech);
+    appState.queue=queueRes.data||[];
+    updateQueuePill(); renderServices(); populateTechSelect();
+  }catch(err){
+    console.error(err);
+    useFallbackMenu();
+    updateQueuePill(); renderServices(); populateTechSelect();
+    if(els.servicesByGroup){
+      const note=document.createElement('div');
+      note.className='status';
+      note.textContent='Using built-in menu because Supabase services did not load. Front Desk can still adjust details if needed.';
+      els.servicesByGroup.prepend(note);
+    }
+  }
+}
+function setupRealtime(){ if(realtimeChannel) supabaseClient.removeChannel(realtimeChannel); realtimeChannel=supabaseClient.channel('lumi-kiosk-marketing-live').on('postgres_changes',{event:'*',schema:'public',table:TABLES.QUEUE},loadAll).on('postgres_changes',{event:'*',schema:'public',table:TABLES.SERVICES},loadAll).on('postgres_changes',{event:'*',schema:'public',table:TABLES.TECHS},loadAll).subscribe(); }
+function updateQueuePill(){const q=appState.queue.length;els.queuePill.textContent=`${q} guest${q===1?'':'s'} waiting`}
+
+async function loadLastVisitForCustomer(customerId){
+  const phone = phoneDigits(model.phone || model.customer?.phone || '');
+  const name = String(model.name || model.customer?.name || '').trim().toLowerCase();
+  const firstName = name.split(/\s+/)[0] || '';
+
+  function rowMatchesCustomer(row){
+    const rowCustomerId = String(row.customer_id || '');
+    const rowPhone = phoneDigits(row.phone || row.customer_phone || '');
+    const rowName = String(row.customer_name || row.name || '').trim().toLowerCase();
+
+    if(customerId && rowCustomerId && rowCustomerId === String(customerId)) return true;
+    if(phone && rowPhone && rowPhone === phone) return true;
+    if(name && rowName && rowName === name) return true;
+    if(firstName && rowName && rowName.includes(firstName)) return true;
+
+    return false;
+  }
+
+  function rowToService(row){
+    const serviceName = row.service_name || row.service || row.notes || '';
+    if(!serviceName) return null;
+
+    return {
+      id: row.service_id || `last_${Date.now()}`,
+      name: serviceName,
+      price: Number(row.service_price || row.price || 0),
+      service_price: Number(row.service_price || row.price || 0),
+      service_group_id: row.service_group_id || null,
+      service_line: row.service_line || null,
+      turn_weight: Number(row.turn_weight || 1),
+      request_type: row.request_type || 'walk_in',
+      requested_tech_id: row.requested_tech_id || null,
+      is_requested: !!row.is_requested,
+      is_flexible: row.is_flexible !== false,
+      group_name: 'Last Visit'
+    };
+  }
+
+  try{
+    // More reliable for older tickets: load recent rows, then match client-side.
+    // Older queue rows may have customer_id or phone missing, but usually have customer_name.
+    const res = await supabaseClient
+      .from(TABLES.QUEUE)
+      .select('*')
+      .order('created_at', { ascending:false })
+      .limit(100);
+
+    if(res.error) throw res.error;
+
+    const rows = (res.data || [])
+      .filter(row => row && (row.service_name || row.service_id))
+      .filter(rowMatchesCustomer);
+
+    if(!rows.length) return [];
+
+    const service = rowToService(rows[0]);
+    return service ? [service] : [];
+  }catch(err){
+    console.warn('Could not load last visit', err);
+    return [];
+  }
+}
+
+
+async function loadCustomerStats(customerId){
+  const phone = phoneDigits(model.phone || model.customer?.phone || '');
+  const name = String(model.name || model.customer?.name || '').trim().toLowerCase();
+  const firstName = name.split(/\s+/)[0] || '';
+
+  function matches(row){
+    const rowCustomerId = String(row.customer_id || '');
+    const rowPhone = phoneDigits(row.phone || row.customer_phone || '');
+    const rowName = String(row.customer_name || row.name || '').trim().toLowerCase();
+    if(customerId && rowCustomerId && rowCustomerId === String(customerId)) return true;
+    if(phone && rowPhone && rowPhone === phone) return true;
+    if(name && rowName && rowName === name) return true;
+    if(firstName && rowName && rowName.includes(firstName)) return true;
+    return false;
+  }
+
+  try{
+    const res = await supabaseClient
+      .from(TABLES.QUEUE)
+      .select('*')
+      .order('created_at', { ascending:false })
+      .limit(150);
+
+    if(res.error) throw res.error;
+
+    const rows = (res.data || []).filter(matches);
+    const visits = rows.length;
+    const totalSpend = rows.reduce((sum,row)=>sum+Number(row.service_price || row.price || 0),0);
+    const avgSpend = visits ? totalSpend / visits : 0;
+
+    const techCounts = {};
+    rows.forEach(row=>{
+      const id = row.assigned_tech_id || row.requested_tech_id;
+      if(id) techCounts[id] = (techCounts[id] || 0) + 1;
+    });
+
+    let preferredTechId = Object.entries(techCounts).sort((a,b)=>b[1]-a[1])[0]?.[0] || null;
+    let preferredTech = preferredTechId ? appState.techs.find(t=>String(t.id)===String(preferredTechId)) : null;
+
+    return {
+      visits,
+      totalSpend,
+      avgSpend,
+      isVip: visits >= 3 || avgSpend >= 70 || totalSpend >= 200,
+      preferredTech: preferredTech || null
+    };
+  }catch(err){
+    console.warn('Could not load customer stats', err);
+    return {visits:0,totalSpend:0,avgSpend:0,isVip:false,preferredTech:null};
+  }
+}
+
+function isPedicureSelected(){
+  return model.selectedServices.some(s=>String(s.name||'').toLowerCase().includes('pedi') || String(s.service_line||'').toLowerCase().includes('pedi'));
+}
+function isManicureSelected(){
+  return model.selectedServices.some(s=>String(s.name||'').toLowerCase().includes('mani') || String(s.service_line||'').toLowerCase().includes('mani'));
+}
+function isEnhancementSelected(){
+  return model.selectedServices.some(s=>{
+    const n=String(s.name||'').toLowerCase();
+    return n.includes('gel x') || n.includes('gel-x') || n.includes('hybrid') || n.includes('dip') || n.includes('dipping');
+  });
+}
+
+function hasQuickLastService(){
+  return Array.isArray(model.lastServices) && model.lastServices.length > 0 && model.lastServices[0]?.id;
+}
+
+function renderQuickCheckin(){
+  if(!els.stepQuickCheckin) return;
+  const first = model.lastServices?.[0];
+  const customerName = model.name || model.customer?.name || 'friend';
+  const lastCard = document.querySelector('.quick-last-card');
+  if(lastCard) lastCard.classList.toggle('has-last-service', !!first);
+
+  if(els.quickName) els.quickName.textContent = customerName;
+
+  if(first){
+    if(els.quickServiceName) els.quickServiceName.textContent = first.name || 'Your previous service';
+    if(els.quickServiceMeta){
+      const price = first.price ? ` • $${Number(first.price).toFixed(0)}` : '';
+      els.quickServiceMeta.textContent = `Same service as last visit${price}. Tap one button and continue.`;
+    }
+    if(els.quickSameServiceBtn){
+      els.quickSameServiceBtn.classList.remove('hidden');
+      els.quickSameServiceBtn.textContent = 'Continue same service ✨';
+      els.quickSameServiceBtn.disabled = false;
+    }
+    if(els.quickChooseOtherBtn){
+      els.quickChooseOtherBtn.textContent = 'Choose something else';
+    }
+  }else{
+    if(els.quickServiceName) els.quickServiceName.textContent = 'Choose your service today';
+    if(els.quickServiceMeta) els.quickServiceMeta.textContent = 'We found your profile. Choose your service for today, and next time we can offer 1-tap check-in.';
+    if(els.quickSameServiceBtn){
+      els.quickSameServiceBtn.classList.add('hidden');
+      els.quickSameServiceBtn.disabled = true;
+    }
+    if(els.quickChooseOtherBtn){
+      els.quickChooseOtherBtn.textContent = 'Choose service for today';
+    }
+  }
+}
+
+function goToGuidedServices(){
+  model.quickCheckinOffered = true;
+  model.fromQuickCheckin = false;
+  setStep(3);
+}
+
+function useLastServiceQuickCheckin(){
+  model.quickCheckinOffered = true;
+  model.fromQuickCheckin = true;
+
+  if(!hasQuickLastService()){
+    goToGuidedServices();
+    return;
+  }
+
+  model.selectedServices = model.lastServices.map(s=>({...s}));
+  model.selectedUpsells = [];
+  model.upsellAutoSelected = false;
+
+  updateSelectedServices();
+  populateTechSelect();
+
+  // Revenue layer: same-service quick check-in still shows the smart upsell screen first.
+  setStep('upsell');
+}
+
+function setStep(n){document.body.classList.toggle('service-step-active', n===3); const isUpsell = n==='upsell'; const isQuick = n==='quick';els.steps.forEach((el,i)=>{ if(el) el.classList.toggle('hidden',isUpsell || isQuick || i+1!==n); }); if(els.stepUpsell) els.stepUpsell.classList.toggle('hidden', !isUpsell); if(els.stepQuickCheckin) els.stepQuickCheckin.classList.toggle('hidden', !isQuick);els.pills.forEach((el,i)=>{ if(el && el.classList) el.classList.toggle('active',(isUpsell || isQuick) ? i+1===3 : i+1===n); });
+  const titles={quick:['Quick check-in','Returning customers can check in faster with the same service.'],upsell:['Enhance your visit','Optional upgrades based on your selected services.'],1:['Your phone number','Enter your phone number so we can find your profile or create a new one.'],2:['Welcome to Lumi','Confirm your profile. Returning customers will continue automatically.'],3:['Select services','Choose one or more services you prefer today.'],4:['Walk-in or appointment?','Tell us whether you have an appointment today.'],5:['Technician preference','Choose first available or request a technician.'],6:['Confirm check-in','Please review your information before submitting.']};
+  if(els.stepTitle) els.stepTitle.textContent=titles[n][0]; if(els.stepSubtitle) els.stepSubtitle.textContent=titles[n][1]; if(isQuick) renderQuickCheckin(); if(n===3){ renderServices(); setTimeout(()=>{initSignatureCombos(); renderSignatureCombos();}, 50); } if(isUpsell){ setTimeout(renderUpsells, 0); setTimeout(forceRenderUpsellCards, 80); } if(n===4){ syncVisitUI(); renderTimeSlots(); } if(n===5){ populateTechSelect(); renderTechAIRecommendation(); } if(n===6) renderSummary(); }
+
+function serviceBadge(name){
+  const n=String(name||'').toLowerCase();
+  if(n.includes('royal') || n.includes('signature') || n.includes('ozone')) return '<span class="service-badge signature">Signature</span>';
+  if(n.includes('aroma') || n.includes('organic') || n.includes('gel manicure') || n.includes('dazzle') || n.includes('dip')) return '<span class="service-badge popular">Popular</span>';
+  return '';
+}
+function serviceDescription(s){
+  const name=String(s.name||'').toLowerCase();
+  if(name.includes('royal')) return 'Premium spa pedicure • ozone care';
+  if(name.includes('silk')) return 'Luxury spa treatment • extra pampering';
+  if(name.includes('organic')) return 'Organic refresh • natural spa feel';
+  if(name.includes('aroma')) return 'Relaxing aroma spa experience';
+  if(name.includes('classic')) return 'Clean, simple, everyday care';
+  if(name.includes('dazzle')) return 'Vegan • fast-dry polish';
+  if(name.includes('gel manicure')) return 'Non-toxic gel finish';
+  if(name.includes('dip') || name.includes('dipping')) return 'Durable powder color';
+  if(name.includes('gel x') || name.includes('gel-x')) return 'Lightweight extension system';
+  if(name.includes('hybrid')) return 'Strong, natural-looking enhancement';
+  return 'Front Desk can adjust details if needed';
+}
+function scrollToServiceGroup(groupId){
+  const el=document.getElementById('service_group_'+String(groupId).replace(/[^a-zA-Z0-9_-]/g,'_'));
+  if(el) el.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+
+function makeComboService(card){
+  return {
+    id: card.dataset.comboId,
+    name: card.dataset.comboName,
+    price: Number(card.dataset.comboPrice || 0),
+    service_price: Number(card.dataset.comboPrice || 0),
+    service_line: 'combo',
+    service_group_id: 'combo',
+    turn_weight: 2,
+    duration_minutes: 90,
+    is_combo: true,
+    group_name: 'Lumi Signature Combos',
+    combo_parts: []
+  };
+}
+
+function comboPartsFor(combo){
+  const id = String(combo?.id || combo?.combo_id || '').toLowerCase();
+  const name = String(combo?.name || '').toLowerCase();
+  const price = Number(combo?.price ?? combo?.service_price ?? 0);
+
+  if(id.includes('natural_glow') || name.includes('natural glow')){
+    return [
+      {part:'hands', service_name:'Dip On Natural Nail', service_line:'manicure', service_group_id:null, price:55, turn_weight:1},
+      {part:'feet', service_name:'Lumi Aromatherapy Pedicure', service_line:'pedicure', service_group_id:null, price:55, turn_weight:1}
+    ];
+  }
+
+  if(id.includes('luxe') || name.includes('luxe')){
+    return [
+      {part:'hands', service_name:'Gel Manicure', service_line:'manicure', service_group_id:null, price:50, turn_weight:1},
+      {part:'feet', service_name:'Botanical Pedicure', service_line:'pedicure', service_group_id:null, price:67, turn_weight:1}
+    ];
+  }
+
+  if(id.includes('vip') || name.includes('vip')){
+    return [
+      {part:'hands', service_name:'Gel Manicure', service_line:'manicure', service_group_id:null, price:50, turn_weight:1},
+      {part:'feet', service_name:'Silk Pedicure', service_line:'pedicure', service_group_id:null, price:80, turn_weight:1}
+    ];
+  }
+
+  const half = price ? Math.round(price / 2) : 0;
+  return [
+    {part:'hands', service_name:`${combo?.name || 'Combo'} — Hands`, service_line:'manicure', service_group_id:null, price:half, turn_weight:1},
+    {part:'feet', service_name:`${combo?.name || 'Combo'} — Feet`, service_line:'pedicure', service_group_id:null, price:Math.max(0, price-half), turn_weight:1}
+  ];
+}
+
+function selectedComboServices(){
+  return model.selectedServices.filter(s=>{
+    const id = String(s.id || '').toLowerCase();
+    const name = String(s.name || s.service_name || '').toLowerCase();
+    const line = String(s.service_line || '').toLowerCase();
+    const group = String(s.service_group_id || '').toLowerCase();
+    return !!s.is_combo || line === 'combo' || group === 'combo' || id.includes('combo') || name.includes('combo');
+  });
+}
+
+function shouldSplitComboTickets(){
+  // Strict requested tech = one 2T combo ticket for that requested tech.
+  // Any Tech OR requested-but-flexible = split into hand/feet linked tickets.
+  const strictRequested = model.pref === 'requested' && model.requestedTechId && !model.isFlexible;
+  return !strictRequested;
+}
+
+function newComboGroupId(){
+  if(window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return 'combo_' + Date.now() + '_' + Math.random().toString(16).slice(2);
+}
+
+
+function selectSignatureCombo(card){
+  if(!card) return;
+
+  const combo = makeComboService(card);
+  const isAlreadySelected = model.selectedServices.some(s=>String(s.id)===String(combo.id));
+
+  // Only one signature combo can be active at a time.
+  model.selectedServices = model.selectedServices.filter(s=>!s.is_combo && String(s.service_group_id)!=='combo');
+
+  // If guest taps the same selected combo, keep it selected.
+  // If guest taps a different combo, switch to the new one.
+  model.selectedServices.push(combo);
+
+  model.selectedUpsells = [];
+  model.upsellAutoSelected = false;
+
+  updateSelectedServices();
+  renderSignatureCombos();
+}
+
+function initSignatureCombos(){
+  const grid = document.getElementById('signatureComboGrid');
+  if(!grid || grid.dataset.comboDelegated === 'true') return;
+
+  grid.dataset.comboDelegated = 'true';
+
+  grid.addEventListener('click', (event)=>{
+    const card = event.target.closest('.combo-card');
+    if(!card || !grid.contains(card)) return;
+    event.preventDefault();
+    selectSignatureCombo(card);
+  });
+
+  grid.addEventListener('keydown', (event)=>{
+    if(event.key !== 'Enter' && event.key !== ' ') return;
+    const card = event.target.closest('.combo-card');
+    if(!card || !grid.contains(card)) return;
+    event.preventDefault();
+    selectSignatureCombo(card);
+  });
+}
+
+function renderSignatureCombos(){
+  document.querySelectorAll('#signatureComboGrid .combo-card').forEach(card=>{
+    const selected = model.selectedServices.some(s=>String(s.id)===String(card.dataset.comboId));
+    card.classList.toggle('selected', selected);
+    card.setAttribute('tabindex','0');
+    card.setAttribute('role','button');
+    card.setAttribute('aria-pressed', selected ? 'true' : 'false');
+
+    const pill = card.querySelector('.combo-select-pill');
+    if(pill) pill.textContent = selected ? 'Selected ✓' : 'Select';
+  });
+}
+
+function renderServices(){
+  initSignatureCombos();
+  renderSignatureCombos();
+  if(!els.servicesByGroup) return;
+  let groups=appState.groups.filter(g=>!isComboGroup(g));
+  if(!groups.length){useFallbackMenu(); groups=appState.groups.filter(g=>!isComboGroup(g));}
+
+  const tabs = `
+        <div class="combo-first-section" id="comboFirstSection">
+          <div class="combo-first-head">
+            <div>
+              <div class="combo-first-kicker">Lumi Signature Combos</div>
+              <div class="combo-first-title">Popular bundles for a complete visit</div>
+              <div class="combo-first-sub">Choose a curated combo, or scroll down to select individual services.</div>
+            </div>
+            <div class="combo-first-pill">Best value • Easy check-in</div>
+          </div>
+          <div class="combo-card-grid" id="signatureComboGrid">
+            <div class="combo-card" data-combo-id="natural_glow_combo" data-combo-name="Natural Glow Combo" data-combo-price="110" data-combo-line="combo">
+              <div class="combo-selected-check">✓</div>
+              <div>
+                <div class="combo-card-badges"><span class="combo-badge green">Natural Glow</span><span class="combo-badge">Best for dip lovers</span></div>
+                <div class="combo-card-title">Natural Glow Combo</div>
+                <div class="combo-card-desc">Dip On Natural Nail + Lumi Aromatherapy Pedicure</div>
+              </div>
+              <div class="combo-card-bottom"><div><div class="combo-price">$110</div><div class="combo-small">Fresh nails + relaxing pedicure</div></div><div class="combo-select-pill">Select</div></div>
+            </div>
+            <div class="combo-card featured" data-combo-id="luxe_combo" data-combo-name="Luxe Combo" data-combo-price="117" data-combo-line="combo">
+              <div class="combo-selected-check">✓</div>
+              <div>
+                <div class="combo-card-badges"><span class="combo-badge">Most Popular</span><span class="combo-badge green">Best Value</span></div>
+                <div class="combo-card-title">Luxe Combo</div>
+                <div class="combo-card-desc">Gel Manicure + Botanical Pedicure</div>
+              </div>
+              <div class="combo-card-bottom"><div><div class="combo-price">$117</div><div class="combo-small">Polished hands + spa pedicure</div></div><div class="combo-select-pill">Select</div></div>
+            </div>
+            <div class="combo-card" data-combo-id="vip_combo" data-combo-name="VIP Combo" data-combo-price="130" data-combo-line="combo">
+              <div class="combo-selected-check">✓</div>
+              <div>
+                <div class="combo-card-badges"><span class="combo-badge">VIP</span><span class="combo-badge green">Luxury Choice</span></div>
+                <div class="combo-card-title">VIP Combo</div>
+                <div class="combo-card-desc">Gel Manicure + Silk Pedicure</div>
+              </div>
+              <div class="combo-card-bottom"><div><div class="combo-price">$130</div><div class="combo-small">Elevated manicure + signature pedicure</div></div><div class="combo-select-pill">Select</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="regular-services-divider">Or choose individual services</div>
+
+        <div class="service-category-tabs">
+    <button type="button" class="service-tab active" data-service-tab="all">All Services</button>
+    ${groups.map(g=>`<button type="button" class="service-tab" data-service-tab="${esc(g.id)}">${groupIcon(g.name)} ${esc(g.name)}</button>`).join('')}
+  </div>`;
+
+  const body = groups.map(g=>{
+    const list=appState.services.filter(s=>String(s.service_group_id)===String(g.id));
+    if(!list.length)return '';
+    const safeGroupId='service_group_'+String(g.id).replace(/[^a-zA-Z0-9_-]/g,'_');
+    return `<section class="service-group" id="${esc(safeGroupId)}">
+      <div class="service-group-head">
+        <div>
+          <div class="service-group-title">${groupIcon(g.name)} ${esc(g.name)}</div>
+          <div class="small-note">Choose any service under this category.</div>
+        </div>
+        <span class="service-group-count">${list.length} options</span>
+      </div>
+      <div class="service-list">${list.map(s=>{
+        const checked=model.selectedServices.some(x=>String(x.id)===String(s.id))?'checked':'';
+        const price=s.price??s.service_price??0;
+        const mins=s.duration_minutes||s.duration||s.minutes||'';
+        return `<label class="service-check">
+          <input type="checkbox" data-service-id="${esc(s.id)}" ${checked}>
+          <div class="service-main">
+            <div class="service-name-row">
+              <div class="service-name">${esc(s.name)}</div>
+              ${serviceBadge(s.name)}
+            </div>
+            <div class="service-meta">${esc(serviceDescription(s))}${mins?' • '+esc(mins)+' min':''} • ${esc(serviceTurnWeight(s))}T</div>
+          </div>
+          <div class="service-price">${dollars(price)}</div>
+        </label>`
+      }).join('')}</div>
+    </section>`
+  }).join('') || '<div class="status">No services found. Please add services in Admin first.</div>';
+
+  els.servicesByGroup.innerHTML=tabs+body;
+
+  els.servicesByGroup.querySelectorAll('[data-service-tab]').forEach(tab=>{
+    tab.addEventListener('click',()=>{
+      els.servicesByGroup.querySelectorAll('[data-service-tab]').forEach(t=>t.classList.remove('active'));
+      tab.classList.add('active');
+      if(tab.dataset.serviceTab==='all'){
+        els.servicesByGroup.scrollTo({top:0,behavior:'smooth'});
+      }else{
+        scrollToServiceGroup(tab.dataset.serviceTab);
+      }
+    });
+  });
+
+  els.servicesByGroup.querySelectorAll('input[type="checkbox"]').forEach(cb=>cb.addEventListener('change',()=>{
+    const svc=appState.services.find(s=>String(s.id)===String(cb.dataset.serviceId));
+    if(!svc)return; const group=appState.groups.find(g=>String(g.id)===String(svc.service_group_id));
+    if(cb.checked){model.selectedServices.push({...svc,group_name:group?.name||'',price:Number(svc.price??svc.service_price??0)})}
+    else{model.selectedServices=model.selectedServices.filter(s=>String(s.id)!==String(svc.id))}
+    model.upsellAutoSelected=false; updateSelectedServices(); populateTechSelect();
+  }));
+  updateSelectedServices();
+}
+
+function makeUpsell(id,name,price,desc,badge,match){
+  return {id,name,price:Number(price||0),desc,badge:badge||'Optional',match};
+}
+
+function getUpsellSuggestions(){
+  const servicesForUpsell = (model.selectedServices && model.selectedServices.length)
+    ? model.selectedServices
+    : (model.lastServices || []);
+
+  const selectedText = servicesForUpsell
+    .map(s=>String(s.name || s.service_name || s.service_line || '').toLowerCase())
+    .join(' ');
+
+  const suggestions = [];
+  const has = (txt)=>selectedText.includes(String(txt).toLowerCase());
+  const hasAny = (...items)=>items.some(has);
+
+  const combo = hasAny('combo');
+  const mani = combo || hasAny('mani','manicure','hand');
+  const pedi = combo || hasAny('pedi','pedicure','toe','toes');
+  const enhancement = hasAny('gel x','gel-x','gelx','hybrid','dip','dipping','full set','refill','builder','polish','nail');
+
+  // Service upgrade logic — real Lumi menu choices.
+  if(pedi && hasAny('classic lumi pedicure','classic')){
+    suggestions.push(
+      makeUpsell('upgrade_aroma','Upgrade to Lumi Aroma Spa Pedicure',22,'More relaxation with aroma spa care. Most guests choose this upgrade.','Most Popular','pedi')
+    );
+  }
+
+  // Natural Retreat Enhancements — only show what matches selected service.
+  if(mani){
+    suggestions.push(
+      makeUpsell('hands_elbows_15','Hands to Elbows – 15 min',25,'Relaxing hand-to-elbow massage to release tension and improve circulation.','Natural Retreat','hands'),
+      makeUpsell('hands_elbows_30','Hands to Elbows – 30 min',50,'Extended arm relaxation for a deeper spa experience.','Best Choice','hands')
+    );
+  }
+
+  if(pedi){
+    suggestions.push(
+      makeUpsell('feet_knees_15','Feet to Knees – 15 min',30,'Relaxing lower-leg massage to relieve tired feet and improve circulation.','Natural Retreat','feet'),
+      makeUpsell('feet_knees_30','Feet to Knees – 30 min',60,'Full lower-leg relaxation for maximum comfort and recovery.','Luxury Choice','feet')
+    );
+  }
+
+  // Paraffin / Collagen / Relaxation — clear, tangible menu add-ons.
+  if(mani){
+    suggestions.push(
+      makeUpsell('collagen_hand','Lumi Collagen Hand Treatment',10,'Nourishing collagen-infused treatment to restore moisture and refresh tired hands.','Quick Add-On','hands'),
+      makeUpsell('paraffin_hand','Lumi Hand Paraffin Treatment',13,'Warm paraffin treatment to deeply moisturize dry hands and leave skin silky-smooth.','Popular','hands')
+    );
+  }
+
+  if(pedi){
+    suggestions.push(
+      makeUpsell('paraffin_toes','Lumi Toes Paraffin Treatment',13,'Warm paraffin treatment to deeply moisturize dry feet and add extra comfort.','Popular','feet'),
+      makeUpsell('steam_eye','Steam Eye Mask',8,'A warm steam eye mask to relax and refresh during your service.','Relaxation','spa')
+    );
+  }
+
+  // Style upgrades — only show for enhancement / polish / nail-style services.
+  if(enhancement){
+    suggestions.push(
+      makeUpsell('chrome_addon','Chrome Add-On',13,'Mirror-like shine for a bold, trendy finish.','Style Upgrade','style'),
+      makeUpsell('french_style','French Style',7,'Clean, elegant, timeless finish. Price starts at $7.','Classic','style'),
+      makeUpsell('ombre_addon','Ombre Add-On',15,'Soft gradient color blend for a modern look.','Style Upgrade','style'),
+      makeUpsell('cat_eye_addon','Cat Eye Add-On',10,'Magnetic shimmer design with beautiful depth.','Trending','style')
+    );
+  }
+
+  if(mani && hasAny('quick hand reboot','dazzle dry','basic')){
+    suggestions.push(
+      makeUpsell('gel_polish_addon','Gel Polish Add-On',20,'Upgrade to a glossy, durable gel polish finish.','Durable Finish','style')
+    );
+  }
+
+  // Returning-customer fallback:
+  // If old last-service data does not have enough keywords, still show useful, real add-ons.
+  if(!suggestions.length && servicesForUpsell.length){
+    suggestions.push(
+      makeUpsell('collagen_hand','Lumi Collagen Hand Treatment',10,'Nourishing collagen-infused treatment to restore moisture and refresh tired hands.','Quick Add-On','universal'),
+      makeUpsell('paraffin_hand','Lumi Hand Paraffin Treatment',13,'Warm paraffin treatment for soft, hydrated skin and extra comfort.','Popular','universal'),
+      makeUpsell('steam_eye','Steam Eye Mask',8,'Relax and refresh during your visit.','Relaxation','universal'),
+      makeUpsell('chrome_addon','Chrome Add-On',13,'Mirror-like shine for a bold, trendy finish.','Style Upgrade','style')
+    );
+  }
+
+  // Absolute fallback — never allow an empty upsell screen.
+  if(!suggestions.length){
+    suggestions.push(
+      makeUpsell('collagen_hand','Lumi Collagen Hand Treatment',10,'A quick luxury add-on for softer, refreshed hands.','Quick Add-On','universal'),
+      makeUpsell('steam_eye','Steam Eye Mask',8,'Relax and refresh during your visit.','Relaxation','universal')
+    );
+  }
+
+  const seen = new Set();
+  return suggestions.filter(s=>{
+    if(seen.has(s.id)) return false;
+    seen.add(s.id);
+    return true;
+  }).slice(0,4);
+}
+
+
+function getUpsellRenderTarget(){
+  return document.getElementById('upsellListLive') || document.getElementById('upsellList') || els.upsellList;
+}
+
+function fallbackUpsellSuggestions(){
+  return [
+    makeUpsell('collagen_hand','Lumi Collagen Hand Treatment',10,'A quick luxury add-on for softer, refreshed hands.','Quick Add-On','universal'),
+    makeUpsell('paraffin_hand','Lumi Hand Paraffin Treatment',13,'Warm paraffin treatment for soft, hydrated skin and extra comfort.','Popular','universal'),
+    makeUpsell('steam_eye','Steam Eye Mask',8,'Relax and refresh during your visit.','Relaxation','universal')
+  ];
+}
+
+function forceRenderUpsellCards(){
+  const list = getUpsellRenderTarget();
+  if(!list) return;
+
+  let suggestions = [];
+  try{
+    suggestions = getUpsellSuggestions() || [];
+  }catch(e){
+    console.warn('Upsell suggestions failed', e);
+    suggestions = [];
+  }
+
+  if(!suggestions.length) suggestions = fallbackUpsellSuggestions();
+
+  model.selectedUpsells = model.selectedUpsells || [];
+
+  if(!model.upsellAutoSelected && suggestions.length){
+    const best =
+      suggestions.find(u=>u.id==='hands_elbows_15') ||
+      suggestions.find(u=>u.id==='feet_knees_15') ||
+      suggestions.find(u=>u.id==='upgrade_aroma') ||
+      suggestions.find(u=>u.id==='collagen_hand') ||
+      suggestions[0];
+    model.selectedUpsells = [best];
+    model.upsellAutoSelected = true;
+  }
+
+  const selectedIds = new Set(model.selectedUpsells.map(u=>u.id));
+  const upsellTotal = model.selectedUpsells.reduce((sum,u)=>sum+Number(u.price||0),0);
+
+  if(els.upsellPotentialText) els.upsellPotentialText.textContent = upsellTotal ? '✨ Added to your service' : 'Optional';
+
+  list.innerHTML = suggestions.map((u,index)=>`
+    <div class="upsell-card ${selectedIds.has(u.id)?'selected':''} ${index===0?'auto-best':''}" data-upsell-id="${esc(u.id)}">
+      <div class="upsell-card-top">
+        <div>
+          <div class="upsell-badge-row">
+            <span class="upsell-badge">${esc(u.badge)}</span>
+            ${index===0?'<span class="upsell-best-badge">Best choice</span>':''}
+          </div>
+          <div class="upsell-name">${esc(u.name)}</div>
+        </div>
+        <div class="upsell-price">+$${Number(u.price||0).toFixed(0)}</div>
+      </div>
+      <div class="upsell-desc">${esc(u.desc)}</div>
+      ${selectedIds.has(u.id)?'<span class="upsell-selected-mark">✓ Added</span><div class="upsell-focus-note">A clear add-on you can enjoy during today’s service.</div>':''}
+    </div>
+  `).join('');
+
+  list.querySelectorAll('[data-upsell-id]').forEach(card=>{
+    card.addEventListener('click',()=>{
+      const item = suggestions.find(u=>u.id===card.dataset.upsellId);
+      if(!item) return;
+      const exists = model.selectedUpsells.some(u=>u.id===item.id);
+      if(exists) model.selectedUpsells = model.selectedUpsells.filter(u=>u.id!==item.id);
+      else model.selectedUpsells.push(item);
+      model.upsellAutoSelected = true;
+      forceRenderUpsellCards();
+      updateUpsellSummary();
+    });
+  });
+
+  if(els.continueUpsellBtn) els.continueUpsellBtn.textContent = upsellTotal ? 'Looks good ✨' : 'Continue';
+
+  updateUpsellSummary();
+}
+
+function renderUpsells(){
+  updateUpsellCopy();
+  forceRenderUpsellCards();
+}
+
+function updateUpsellSummary(){
+  if(!els.upsellSummary) return;
+  const upsells = model.selectedUpsells || [];
+  if(!upsells.length){
+    els.upsellSummary.classList.add('hidden');
+    els.upsellSummary.textContent='';
+    return;
+  }
+
+  const total = upsells.reduce((sum,u)=>sum+Number(u.price||0),0);
+  const newTotal = (typeof selectedTotal==='function' ? selectedTotal() : 0) + total;
+  els.upsellSummary.classList.remove('hidden');
+  els.upsellSummary.innerHTML = `Added upgrades: +$${total.toFixed(0)}<span class="upsell-total-line">New estimated total: $${newTotal.toFixed(0)}</span>`;
+}
+
+
+function applyUpgradeToSelectedServices(upgrade){
+  if(!upgrade) return false;
+
+  const replaceFirstMatching = (matchText, newName, newPrice, newDesc)=>{
+    const idx = model.selectedServices.findIndex(s => String(s.name || '').toLowerCase().includes(matchText));
+    if(idx < 0) return false;
+    const old = model.selectedServices[idx];
+    model.selectedServices[idx] = {
+      ...old,
+      name: newName,
+      price: Number(newPrice || old.price || 0),
+      service_price: Number(newPrice || old.service_price || old.price || 0),
+      turn_weight: serviceTurnWeight(old), // keep original service as 1T
+      is_upgraded: true,
+      upgrade_note: upgrade.name,
+      description: newDesc || old.description
+    };
+    return true;
+  };
+
+  if(upgrade.id === 'upgrade_aroma'){
+    return replaceFirstMatching('classic lumi pedicure','Lumi Aroma Spa Pedicure',67,'Upgraded from Classic Lumi Pedicure');
+  }
+  if(upgrade.id === 'upgrade_organic'){
+    return replaceFirstMatching('lumi aroma spa pedicure','Lumi Organic Refresh Pedicure',79,'Upgraded from Lumi Aroma Spa Pedicure');
+  }
+  if(upgrade.id === 'upgrade_silk'){
+    return replaceFirstMatching('lumi organic refresh','Lumi Silk Signature Pedicure',95,'Upgraded from Lumi Organic Refresh Pedicure');
+  }
+  if(upgrade.id === 'upgrade_gel_mani'){
+    return replaceFirstMatching('dazzle dry manicure','Non-Toxic Gel Manicure',55,'Upgraded from Dazzle Dry Manicure');
+  }
+
+  return false;
+}
+
+function applySelectedUpsellsToServices(){
+  const upsells = model.selectedUpsells || [];
+
+  upsells.forEach(u=>{
+    // Upgrades replace the original service, so the ticket stays 1T.
+    if(String(u.id || '').startsWith('upgrade_')){
+      const applied = applyUpgradeToSelectedServices(u);
+      if(applied) return;
+    }
+
+    // Add-ons are extra items but should not add a turn.
+    const exists = model.selectedServices.some(s=>String(s.id)===String('upsell_'+u.id));
+    if(exists) return;
+    model.selectedServices.push({
+      id:'upsell_'+u.id,
+      name:u.name,
+      price:Number(u.price||0),
+      service_price:Number(u.price||0),
+      turn_weight:0,
+      turnWeight:0,
+      duration_minutes:0,
+      service_group_id:'upsell_addon',
+      group_name:'Enhancements',
+      is_upsell:true
+    });
+  });
+
+  updateSelectedServices();
+}
+
+function updateSelectedServices(){
+  if(typeof renderSignatureCombos === 'function') renderSignatureCombos();const n=model.selectedServices.length;els.selectedCountText.textContent=`${n} service${n===1?'':'s'} selected`;els.selectedNamesText.textContent=n?model.selectedServices.map(s=>s.name).join(' • '):'Please select at least one service.';els.selectedTotalText.textContent=`Total: ${selectedTotal()?('$'+selectedTotal().toFixed(0)):'Price varies'}`;
+if(els.quickSameServiceBtn) els.quickSameServiceBtn.addEventListener('click',useLastServiceQuickCheckin);
+if(els.quickChooseOtherBtn) els.quickChooseOtherBtn.addEventListener('click',goToGuidedServices);
+
+document.getElementById('toStep4').disabled=n===0;}
+
+function bestAvailableTechForSelectedServices(){
+  const ready = (appState.techs || []).filter(t=>{
+    const st = String(t.status || '').toLowerCase();
+    return t.active !== false && ['ready','available'].includes(st);
+  });
+
+  const skilled = ready.filter(t=>techCanDoAnySelected(t));
+  const pool = skilled.length ? skilled : ready;
+  return pool.sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')))[0] || null;
+}
+
+function renderTechAIRecommendation(){
+  if(!els.techAiPanel) return;
+
+  const preferred = model.preferredTech || model.customerStats?.preferredTech || null;
+  const best = preferred || bestAvailableTechForSelectedServices();
+
+  if(best){
+    els.techAiPanel.classList.remove('hidden');
+    if(els.techAiBody){
+      els.techAiBody.textContent = preferred
+        ? `Recommended: ${best.name} — your familiar Lumi tech.`
+        : `Recommended: ${best.name} — best available match for your service.`;
+    }
+    if(els.techAiSub){
+      els.techAiSub.textContent = preferred
+        ? 'Based on your visit history. You can still choose first available if you prefer faster service.'
+        : 'Based on today’s available technicians and your selected service.';
+    }
+  }else{
+    els.techAiPanel.classList.remove('hidden');
+    if(els.techAiBody) els.techAiBody.textContent = 'First available technician is recommended today.';
+    if(els.techAiSub) els.techAiSub.textContent = 'Our team will assign the best available match at the front desk.';
+  }
+}
+
+function populateTechSelect(){const techs=appState.techs.filter(t=>t.active&&techCanDoAnySelected(t)).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')));els.requestedTech.innerHTML='<option value="">Select technician</option>'+techs.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}
+function renderSummary(){const techName=appState.techs.find(t=>String(t.id)===String(model.requestedTechId))?.name||'First available';const pref=model.pref==='requested'?(model.isFlexible?`Prefer ${techName}, flexible if faster`:`Wait for ${techName}`):'First available technician';els.summaryBox.innerHTML=`
+  <div class="summary-row"><strong>Phone</strong><span>${esc(formatPhone(model.phone))}</span></div>
+  <div class="summary-row"><strong>Name</strong><span>${esc(model.name)}</span></div>
+  ${model.email?`<div class="summary-row"><strong>Email</strong><span>${esc(model.email)}</span></div>`:''}
+  <div class="summary-row"><strong>Services</strong><span>${esc(model.selectedServices.map(s=>s.name).join(' • '))}</span></div>
+  <div class="summary-row"><strong>Visit type</strong><span>${model.visitType==='appointment'?'Appointment':'Walk-in'}${model.appointmentTime?' • '+esc(model.appointmentTime):''}</span></div>
+  <div class="summary-row"><strong>Preference</strong><span>${esc(pref)}</span></div>`; els.statusMsg.textContent=estimateWait();}
+function queuePayloadBase(customer){
+  const services=model.selectedServices;
+  const multiple=services.length>1;
+  const combo=appState.groups.find(isComboGroup);
+  const primary=services[0];
+  const group=appState.groups.find(g=>String(g.id)===String(primary.service_group_id));
+  const combos=selectedComboServices();
+  const primaryCombo=combos[0] || null;
+  const serviceName=multiple?services.map(s=>s.name).join(' + '):primary.name;
+  const comboServices=services.map((s,i)=>({id:s.id,name:s.name,price:Number(s.price??s.service_price??0),service_group_id:s.service_group_id,group_name:s.group_name,index:i+1,is_combo:!!s.is_combo}));
+  return {
+    customer_id:customer.id, customer_name:customer.name, customer_phone:customer.phone, customer_email:customer.email||null,
+    queue_date:today(), source:'customer_kiosk', status:'waiting', checked_in_at:nowIso(), created_at:nowIso(),
+    visit_type:model.visitType, guest_type:model.visitType==='appointment'?'appointment':'walk_in', appointment_time:appointmentTimeValue(),
+    request_type:model.pref==='requested'?'requested':'walk_in', requested_tech_id:model.pref==='requested'?model.requestedTechId:null, requested_staff_id:model.pref==='requested'?model.requestedTechId:null,
+    is_requested:model.pref==='requested', is_flexible:model.pref==='requested'?!!model.isFlexible:true,
+    service_group_id:multiple?dbId(combo?.id||primary.service_group_id):dbId(primary.service_group_id), service_line:primaryCombo?'combo':groupKey(multiple?(combo||group):group),
+    service_id:multiple?null:dbId(primary.id), service_name:serviceName, service_price:selectedTotal(), turn_weight:services.reduce((sum,s)=>sum+serviceTurnWeight(s),0),
+    combo_services:multiple||primaryCombo?comboServices:null, split_mode:false, combo_parent_id:null, combo_index:null, combo_count:null,
+    combo_group_id:primaryCombo?newComboGroupId():null,
+    combo_name:primaryCombo?primaryCombo.name:null,
+    combo_part:null,
+    is_combo_child:false,
+    parent_service_name:primaryCombo?primaryCombo.name:null,
+    notes:`Checked in from customer-kiosk. Selected services: ${services.map(s=>s.name).join(', ')}`
+  };
+}
+async function insertQueue(payload){
+  let p={...payload};
+
+  // Some Supabase projects do not have every optional kiosk/marketing column yet.
+  // Instead of failing check-in, remove the missing column and retry.
+  const optionalQueueColumns = [
+    'customer_email','customer_phone','customer_id','visit_type','guest_type','appointment_time',
+    'requested_staff_id','requested_tech_id','is_requested','is_flexible','combo_services',
+    'split_mode','combo_parent_id','combo_index','combo_count','combo_group_id','combo_name','combo_part','is_combo_child','parent_service_name','notes','source','checked_in_at',
+    'service_price','service_line','service_group_id','service_id','turn_weight'
+  ];
+
+  for(let i=0;i<20;i++){
+    const res=await supabaseClient.from(TABLES.QUEUE).insert(p).select('*').single();
+    if(!res.error)return res.data;
+
+    const msg=String(res.error.message||'');
+    const m =
+      msg.match(/Could not find the ['"]([^'"]+)['"] column/i) ||
+      msg.match(/column ['"]?([a-zA-Z0-9_]+)['"]?/i) ||
+      msg.match(/['"]([a-zA-Z0-9_]+)['"] column/i);
+
+    let missingColumn = m ? m[1] : null;
+
+    // Extra safety for Supabase schema-cache wording.
+    if(!missingColumn){
+      missingColumn = optionalQueueColumns.find(col => msg.includes(col));
+    }
+
+    if(missingColumn && Object.prototype.hasOwnProperty.call(p, missingColumn)){
+      console.warn('Kiosk queue insert retry without missing column:', missingColumn);
+      delete p[missingColumn];
+      continue;
+    }
+
+    throw res.error;
+  }
+  throw new Error('Could not insert queue entry after removing unsupported columns.');
+}
+
+function createComboSplitPayloads(customer){
+  const base = queuePayloadBase(customer);
+  const services = model.selectedServices || [];
+  const comboServices = selectedComboServices();
+
+  // Safety: if the selected service name says Combo, treat it as a combo even if flags are missing.
+  const combo = comboServices[0] || services.find(s=>{
+    const name = String(s.name || s.service_name || '').toLowerCase();
+    const id = String(s.id || '').toLowerCase();
+    return name.includes('combo') || id.includes('combo');
+  });
+
+  if(!combo || !shouldSplitComboTickets()){
+    return [base];
+  }
+
+  const comboGroupId = newComboGroupId();
+  const parts = comboPartsFor(combo);
+  const now = nowIso();
+
+  // Flexible combo: create linked child tickets, each 1T.
+  // Important: each child ticket has its own service_name, service_line, service_price, and turn_weight.
+  return parts.map((part, index)=>({
+    ...base,
+    status:'waiting',
+    created_at:now,
+    checked_in_at:now,
+    service_id:null,
+    service_group_id:null,
+    service_line:part.service_line,
+    service_name:part.service_name,
+    service_price:Number(part.price||0),
+    turn_weight:Number(part.turn_weight||1),
+    split_mode:true,
+    combo_group_id:comboGroupId,
+    combo_name:combo.name || base.service_name,
+    combo_part:part.part,
+    is_combo_child:true,
+    parent_service_name:combo.name || base.service_name,
+    combo_index:index+1,
+    combo_count:parts.length,
+    combo_services:parts.map((p,i)=>({
+      index:i+1,
+      part:p.part,
+      name:p.service_name,
+      price:p.price,
+      service_line:p.service_line,
+      turn_weight:p.turn_weight
+    })),
+    notes:`${combo.name || base.service_name} split ticket ${index+1}/${parts.length}: ${part.service_name}. Checked in from customer-kiosk.`
+  }));
+}
+
+async function insertQueueForCheckin(customer){
+  const payloads = createComboSplitPayloads(customer);
+  const inserted = [];
+  for(const payload of payloads){
+    inserted.push(await insertQueue(payload));
+  }
+  return inserted;
+}
+
+async function ensureCustomer(){
+  const data={phone:model.phone,name:model.name,email:model.email};
+
+  if(model.customer?.id){
+    const beforeCustomer = {...model.customer};
+    const updated = await updateCustomer(model.customer.id,data);
+    return {
+      ...beforeCustomer,
+      ...updated,
+      birthday_month: updated?.birthday_month || beforeCustomer.birthday_month || null,
+      birthday_day: updated?.birthday_day || beforeCustomer.birthday_day || null
+    };
+  }
+
+  return await insertCustomer(data);
+}
+
+async function submitCheckin(){
+  if(!model.phone||!model.name||!model.selectedServices.length){alert('Please complete your check-in.');return}
+  if(model.pref==='requested'&&!model.requestedTechId){alert('Please choose your requested technician.');return}
+
+  els.submitBtn.disabled=true;
+  els.statusMsg.textContent='Checking you in...';
+
+  try{
+    const customer=await ensureCustomer();
+    model.customer=customer;
+
+    const insertedTickets = await insertQueueForCheckin(customer);
+    await loadAll();
+
+    els.formArea.classList.add('hidden');
+    els.successArea.classList.remove('hidden'); updateBirthdayVisibility();
+    els.successText.textContent=`Thank you, ${model.name}. Please have a seat — our team will call you shortly.`;
+    els.waitText.textContent=estimateWait();
+    if(insertedTickets && insertedTickets.length>1){ els.waitText.textContent = `${estimateWait()} • Combo split into ${insertedTickets.length} tickets`; }
+// Keep screen longer while debugging.
+    // setTimeout(resetKiosk,18000)
+  }
+  catch(err){
+    console.error(err);
+    els.statusMsg.textContent=`Supabase error: ${err.message||err}`;
+  }
+  finally{
+    els.submitBtn.disabled=false
+  }
+}
+function addEmailDomain(domain){
+  const input=els.clientEmail;
+  if(!input) return;
+  let value=String(input.value||'').trim();
+  if(!value){
+    input.focus();
+    return;
+  }
+  value=value.replace(/\s+/g,'');
+  if(value.includes('@')){
+    const local=value.split('@')[0];
+    input.value=local+domain;
+  }else{
+    input.value=value+domain;
+  }
+  model.email=input.value.trim();
+  input.focus();
+}
+function clearOptionalEmail(){
+  if(els.clientEmail) els.clientEmail.value='';
+  model.email='';
+}
+
+function resetKiosk(){model={phone:'',customer:null,isNewCustomer:false,name:'',email:'',selectedServices:[],selectedUpsells:[],lastServices:[],quickCheckinOffered:false,fromQuickCheckin:false,customerStats:null,preferredTech:null,upsellAutoSelected:false,visitType:'walk_in',appointmentTime:null,pref:'any',requestedTechId:null,isFlexible:true};els.clientPhone.value='';updatePhoneKeypadDisplay();if(els.firstName) els.firstName.value=''; if(els.lastName) els.lastName.value=''; els.clientEmail.value='';els.appointmentTime.value=''; if(els.selectedTimePill) els.selectedTimePill.textContent='No time selected';els.existingCustomerBox.classList.add('hidden');els.newCustomerFields.classList.add('hidden');els.formArea.classList.remove('hidden');els.successArea.classList.add('hidden'); if(els.stepQuickCheckin) els.stepQuickCheckin.classList.add('hidden'); const birthdayResetBox=document.getElementById('birthdayBox'); if(birthdayResetBox) birthdayResetBox.style.display='none';const bb=document.getElementById('birthdayBox'); if(bb) bb.style.display='none';document.querySelectorAll('.choice-card').forEach(c=>c.classList.remove('selected'));model.visitType='walk_in'; model.appointmentTime=null; document.querySelector('[data-visit="walk_in"]')?.classList.add('selected'); if(els.apptTimeWrap) els.apptTimeWrap.classList.add('hidden'); if(els.selectedTimePill) els.selectedTimePill.textContent='No time selected'; document.querySelector('[data-pref="any"]')?.classList.add('selected');document.querySelector('[data-flex="false"]')?.classList.add('selected');els.techSelectWrap.classList.add('hidden');els.flexWrap.classList.add('hidden');syncVisitUI();setStep(1);renderServices();}
+
+function updatePhoneKeypadDisplay(){
+  if(!els.clientPhone) return;
+  const display=document.getElementById('phoneDisplay');
+  const btn=document.getElementById('lookupPhoneBtn');
+  const digits=phoneDigits(els.clientPhone.value).slice(0,10);
+  els.clientPhone.value=digits;
+  if(display){
+    display.textContent=digits.length ? formatPhone(digits) : '( _ _ _ ) _ _ _ - _ _ _ _';
+    display.classList.toggle('empty', !digits.length);
+  }
+  if(btn) btn.disabled=digits.length<10;
+}
+function setupPhoneKeypad(){
+  document.querySelectorAll('.key-btn').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      let digits=phoneDigits(els.clientPhone.value).slice(0,10);
+      const key=btn.dataset.key;
+      const action=btn.dataset.action;
+      if(key && digits.length<10) digits+=key;
+      if(action==='delete') digits=digits.slice(0,-1);
+      if(action==='clear') digits='';
+      els.clientPhone.value=digits;
+      updatePhoneKeypadDisplay();
+    });
+  });
+  document.addEventListener('keydown',e=>{
+    if(els.step1 && els.step1.classList.contains('hidden')) return;
+    if(/^\d$/.test(e.key)){
+      let digits=phoneDigits(els.clientPhone.value).slice(0,10);
+      if(digits.length<10){ els.clientPhone.value=digits+e.key; updatePhoneKeypadDisplay(); }
+    }
+    if(e.key==='Backspace'){ els.clientPhone.value=phoneDigits(els.clientPhone.value).slice(0,-1); updatePhoneKeypadDisplay(); }
+    if(e.key==='Enter' && phoneDigits(els.clientPhone.value).length>=10){ els.lookupPhoneBtn.click(); }
+  });
+  updatePhoneKeypadDisplay();
+}
+document.getElementById('lookupPhoneBtn').addEventListener('click',async()=>{
+  const phone=phoneDigits(els.clientPhone.value);
+  if(phone.length<10){alert('Please enter a valid phone number.');return}
+
+  model.phone=phone;
+  els.lookupPhoneBtn.disabled=true;
+
+  try{
+    const customer=await safeSelectCustomerByPhone(phone);
+    model.customer=customer;
+
+    if(customer){
+      model.isNewCustomer=false;
+      model.quickCheckinOffered=false; model.fromQuickCheckin=false; model.customerStats=null; model.preferredTech=null;
+      model.name=customer.name||'';
+      model.email=customer.email||'';
+      model.lastServices=await loadLastVisitForCustomer(customer.id); model.customerStats=await loadCustomerStats(customer.id); model.preferredTech=model.customerStats?.preferredTech||null;
+
+      els.existingCustomerBox.classList.remove('hidden');
+      els.existingCustomerBox.innerHTML=`<div class="welcome-back">Welcome back, ${esc(model.name||'guest')}</div><div>We found your profile.</div><small>${esc(formatPhone(phone))}</small><div class="moving-note">Opening quick check-in…</div>`;
+      els.newCustomerFields.classList.add('hidden');
+
+      setStep(2);
+      setTimeout(()=>setStep('quick'),350);
+    }else{
+      model.isNewCustomer=true;
+      model.quickCheckinOffered=false; model.fromQuickCheckin=false; model.customerStats=null; model.preferredTech=null;
+      model.lastServices=[];
+      model.name='';
+      model.email='';
+
+      els.existingCustomerBox.classList.add('hidden');
+      els.newCustomerFields.classList.remove('hidden');
+
+      setStep(2);
+      setTimeout(()=>els.firstName?.focus(),80);
+    }
+  }catch(err){
+    alert('Lookup failed: '+(err.message||err));
+  }finally{
+    els.lookupPhoneBtn.disabled=false;
+  }
+});
+document.getElementById('toStep3').addEventListener('click',async()=>{
+  if(model.isNewCustomer){
+    const first=(els.firstName?.value||'').trim();
+    const last=(els.lastName?.value||'').trim();
+    if(!first){alert('Please enter your first name.');els.firstName?.focus();return}
+    model.name=[first,last].filter(Boolean).join(' ');
+    model.email=els.clientEmail.value.trim();
+    setStep(3);
+    return;
+  }
+
+  // Returning customer: always show the quick check-in screen first.
+  // If last service exists, show 1-tap same-service. If not, show welcome-back fast path.
+  if(!model.quickCheckinOffered){
+    if(!Array.isArray(model.lastServices) || !model.lastServices.length){
+      model.lastServices = await loadLastVisitForCustomer(model.customer?.id);
+    }
+    setStep('quick');
+    return;
+  }
+
+  setStep(3);
+});
+document.getElementById('toStep4').addEventListener('click',()=>{if(!model.selectedServices.length){alert('Please select at least one service.');return}setStep('upsell')});
+document.getElementById('toStep5').addEventListener('click',()=>setStep(5));
+document.getElementById('toStep6').addEventListener('click',()=>{if(model.pref==='requested'){model.requestedTechId=els.requestedTech.value;if(!model.requestedTechId){alert('Please choose your requested technician.');return}}else{model.requestedTechId=null;model.isFlexible=true}setStep(6)});
+document.getElementById('backTo1').addEventListener('click',()=>setStep(1));document.getElementById('backTo2').addEventListener('click',()=>setStep(2));document.getElementById('backTo3').addEventListener('click',()=>setStep(3));document.getElementById('backTo4').addEventListener('click',()=>setStep(4));document.getElementById('backTo5').addEventListener('click',()=>setStep(5));els.submitBtn.addEventListener('click',submitCheckin);els.newCheckinBtn.addEventListener('click',resetKiosk);els.clientPhone.addEventListener('keydown',e=>{if(e.key==='Enter')els.lookupPhoneBtn.click()});
+
+if(els.skipUpsellBtn) els.skipUpsellBtn.addEventListener('click',()=>{
+  model.selectedUpsells=[];
+  model.upsellAutoSelected=true;
+  model.fromQuickCheckin=false; model.customerStats=null; model.preferredTech=null;
+  setStep(4);
+});
+if(els.continueUpsellBtn) els.continueUpsellBtn.addEventListener('click',()=>{
+  applySelectedUpsellsToServices();
+  model.fromQuickCheckin=false; model.customerStats=null; model.preferredTech=null;
+  setStep(4);
+});
+
+document.querySelectorAll('[data-visit]').forEach(card=>card.addEventListener('click',()=>{
+  model.visitType = card.dataset.visit;
+  syncVisitUI();
+}));
+els.appointmentTime.addEventListener('change',()=>model.appointmentTime=els.appointmentTime.value);
+
+if(els.clearTimeBtn) els.clearTimeBtn.addEventListener('click',()=>{
+  model.appointmentTime=null;
+  if(els.appointmentTime) els.appointmentTime.value=''; if(els.selectedTimePill) els.selectedTimePill.textContent='No time selected';
+  updateSelectedTimePill();
+  renderTimeSlots();
+});
+
+document.querySelectorAll('[data-pref]').forEach(card=>card.addEventListener('click',()=>{document.querySelectorAll('[data-pref]').forEach(c=>c.classList.remove('selected'));card.classList.add('selected');model.pref=card.dataset.pref;els.techSelectWrap.classList.toggle('hidden',model.pref!=='requested');els.flexWrap.classList.toggle('hidden',model.pref!=='requested');populateTechSelect()}));
+document.querySelectorAll('[data-flex]').forEach(card=>card.addEventListener('click',()=>{document.querySelectorAll('[data-flex]').forEach(c=>c.classList.remove('selected'));card.classList.add('selected');model.isFlexible=card.dataset.flex==='true'}));
+els.requestedTech.addEventListener('change',()=>model.requestedTechId=els.requestedTech.value);
+setupPhoneKeypad(); loadAll(); setupRealtime(); setStep(1); setInterval(updateQueuePill,2000);
+
+
+
+function hasBirthdaySaved(){
+  const c = model.customer || {};
+  const month = c.birthday_month || c.birth_month || c.birthMonth || c.dob_month || c.dobMonth;
+  const day = c.birthday_day || c.birth_day || c.birthDay || c.dob_day || c.dobDay;
+  return !!(String(month || '').trim() && String(day || '').trim());
+}
+
+function shouldAskBirthday(){
+  if(model.isNewCustomer) return true;
+  if(model.customer && !hasBirthdaySaved()) return true;
+  return false;
+}
+
+function updateBirthdayVisibility(){
+  const box = document.getElementById('birthdayBox');
+  if(!box) return;
+  box.style.display = shouldAskBirthday() ? 'block' : 'none';
+}
+
+async function saveBirthday(){
+  const month = document.getElementById('birthMonth').value;
+  const day = document.getElementById('birthDay').value;
+
+  if(!month || !day){
+    skipBirthday();
+    return;
+  }
+
+  try{
+    await supabaseClient
+      .from('customers')
+      .update({
+        birthday_month: month,
+        birthday_day: day
+      })
+      .eq('id', model.customer?.id);
+  }catch(err){
+    console.error('Birthday save failed', err);
+  }
+
+  if(model.customer){ model.customer.birthday_month = month; model.customer.birthday_day = day; }
+  skipBirthday();
+}
+
+function skipBirthday(){
+  document.getElementById('birthdayBox').style.display='none';
+}
+
+</script>
+</body>
+</html>
